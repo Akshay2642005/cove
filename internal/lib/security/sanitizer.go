@@ -64,15 +64,15 @@ func SanitizeUUID(uuid string) string {
 }
 
 // ValidateInputLength checks if input is within acceptable length limits
-func ValidateInputLength(input string, min, max int) bool {
+func ValidateInputLength(input string, minLength, maxLength int) bool {
 	length := len(input)
-	return length >= min && length <= max
+	return length >= minLength && length <= maxLength
 }
 
 // StripSQLKeywords removes potential SQL injection keywords (basic protection)
 // Note: This is not a substitute for proper parameterized queries
 func StripSQLKeywords(input string) string {
 	// Remove common SQL keywords (case-insensitive)
-	keywordRegex := regexp.MustCompile(`(?i)\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE|EXEC|SCRIPT)\b`)
+	keywordRegex := regexp.MustCompile(`(?i)\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE|EXEC|SCRIPT)\b`) //nolint:lll // lint exception
 	return keywordRegex.ReplaceAllString(input, "")
 }

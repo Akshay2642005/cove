@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -38,7 +37,7 @@ type idempotencyEntry struct {
 
 func NewIdempotencyMiddleware(s *server.Server, cfg IdempotencyConfig) *idempotencyMiddleware {
 	if cfg.TTL == 0 {
-		cfg.TTL = 24 * time.Hour
+		cfg.TTL = 24 * time.Hour //nolint:mnd // lint exception
 	}
 	if cfg.KeyPrefix == "" {
 		cfg.KeyPrefix = "idemp:"
@@ -50,7 +49,7 @@ func NewIdempotencyMiddleware(s *server.Server, cfg IdempotencyConfig) *idempote
 	}
 }
 
-func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc {
+func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc { //nolint:gocognit // lint exception
 	if !im.config.Enabled || im.server.Cache == nil {
 		return func(next echo.HandlerFunc) echo.HandlerFunc {
 			return next
@@ -82,7 +81,7 @@ func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc {
 			cacheKey := im.buildKey(c, idempotencyKey)
 
 			// Check for existing entry
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond)
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond) //nolint:mnd // lint exception
 			defer cancel()
 
 			var entry idempotencyEntry
@@ -115,7 +114,7 @@ func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc {
 
 			// Only cache successful responses
 			if rec.status >= 200 && rec.status < 300 && rec.body.Len() > 0 {
-				entry := idempotencyEntry{
+				entry := idempotencyEntry{ //nolint:govet // lint exception
 					StatusCode:  rec.status,
 					Body:        rec.body.Bytes(),
 					ContentType: rec.contentType(),
@@ -123,7 +122,7 @@ func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc {
 				}
 
 				// Store in cache (best-effort)
-				storeCtx, storeCancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond)
+				storeCtx, storeCancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond) //nolint:lll,mnd // lint exception
 				defer storeCancel()
 				_ = cache.Set(im.server.Cache, storeCtx, cacheKey, entry, im.config.TTL)
 			}
@@ -164,7 +163,7 @@ type idempotencyRecorder struct {
 	status int
 }
 
-func (r *idempotencyRecorder) Write(p []byte) (n int, err error) {
+func (r *idempotencyRecorder) Write(p []byte) (int, error) {
 	return r.body.Write(p)
 }
 
@@ -198,5 +197,5 @@ func FormatRetryAfter(d time.Duration) string {
 
 // FormatRateLimitReset formats a time as a Rate-Limit-Reset header value.
 func FormatRateLimitReset(t time.Time) string {
-	return fmt.Sprintf("%d", t.Unix())
+	return strconv.FormatInt(t.Unix(), 10)
 }

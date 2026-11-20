@@ -58,7 +58,7 @@ func SetupTestRedis(t *testing.T) (*TestRedis, func()) {
 	mappedPort, err := container.MappedPort(ctx, "6379")
 	require.NoError(t, err, "failed to get mapped port")
 
-	addr := fmt.Sprintf("%s:%d", host, mappedPort.Int())
+	addr := fmt.Sprintf("%s:%d", host, mappedPort.Num())
 
 	client := redis.NewClient(&redis.Options{Addr: addr})
 

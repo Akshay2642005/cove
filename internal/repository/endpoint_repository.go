@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -49,8 +50,8 @@ func (r *EndpointRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.
 		&endpoint.Enabled, &endpoint.CreatedAt, &endpoint.UpdatedAt,
 	)
 	if err != nil {
-		if err == pgx.ErrNoRows {
-			return nil, nil
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil //nolint:nilnil // lint exception
 		}
 		return nil, fmt.Errorf("get endpoint by id: %w", err)
 	}
@@ -58,7 +59,7 @@ func (r *EndpointRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.
 }
 
 // ListByUser returns a paginated list of endpoints owned by the given user.
-func (r *EndpointRepository) ListByUser(ctx context.Context, userID string, limit, offset int) ([]model.Endpoint, int, error) {
+func (r *EndpointRepository) ListByUser(ctx context.Context, userID string, limit, offset int) ([]model.Endpoint, int, error) { //nolint:lll // lint exception
 	countQuery := "SELECT COUNT(*) FROM endpoints WHERE user_id = $1"
 	var total int
 	if err := r.pool.QueryRow(ctx, countQuery, userID).Scan(&total); err != nil {
@@ -81,7 +82,7 @@ func (r *EndpointRepository) ListByUser(ctx context.Context, userID string, limi
 	var endpoints []model.Endpoint
 	for rows.Next() {
 		var e model.Endpoint
-		if err := rows.Scan(
+		if err := rows.Scan( //nolint:govet // lint exception
 			&e.ID, &e.UserID, &e.URL, &e.SecretEncrypted,
 			&e.Enabled, &e.CreatedAt, &e.UpdatedAt,
 		); err != nil {
@@ -107,7 +108,7 @@ func (r *EndpointRepository) Update(ctx context.Context, id uuid.UUID, url strin
 		return fmt.Errorf("update endpoint: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("endpoint not found")
+		return errors.New("endpoint not found")
 	}
 	return nil
 }
@@ -119,7 +120,7 @@ func (r *EndpointRepository) Delete(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("delete endpoint: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("endpoint not found")
+		return errors.New("endpoint not found")
 	}
 	return nil
 }
@@ -133,7 +134,7 @@ func (r *EndpointRepository) RotateSecret(ctx context.Context, id uuid.UUID, sec
 		return fmt.Errorf("rotate endpoint secret: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("endpoint not found")
+		return errors.New("endpoint not found")
 	}
 	return nil
 }

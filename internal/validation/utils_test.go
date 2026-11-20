@@ -1,4 +1,4 @@
-package validation
+package validation //nolint:testpackage // lint exception
 
 import (
 	"testing"

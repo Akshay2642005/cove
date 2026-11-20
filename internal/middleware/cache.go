@@ -207,7 +207,7 @@ type responseRecorder struct {
 	once   sync.Once
 }
 
-func (r *responseRecorder) Write(p []byte) (n int, err error) {
+func (r *responseRecorder) Write(p []byte) (int, error) {
 	return r.Writer.Write(p)
 }
 

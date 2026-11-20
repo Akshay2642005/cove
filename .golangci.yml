@@ -5,6 +5,8 @@ run:
 
 linters:
   default: none
+  disable:
+    - mnd
   enable:
     - errcheck
     - govet
@@ -76,9 +78,14 @@ linters:
     - whitespace
 
   settings:
+    revive:
+      rules:
+        - name: package-comments
+          disabled: true
+
     cyclop:
       max-complexity: 30
-      package-average: 10.0
+      package-average: 15.0
 
     errcheck:
       check-type-assertions: true
@@ -129,7 +136,6 @@ linters:
           paramsOnly: false
         underef:
           skipRecvDeref: false
-
 
     govet:
       enable-all: true

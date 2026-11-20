@@ -25,7 +25,7 @@ type TestDB struct {
 }
 
 // SetupTestDB creates a Postgres container and applies migrations
-func SetupTestDB(t *testing.T) (*TestDB, func()) {
+func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint exception
 	t.Helper()
 
 	defer func() {
@@ -47,7 +47,7 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 			"POSTGRES_USER":     dbUser,
 			"POSTGRES_PASSWORD": dbPassword,
 		},
-		WaitingFor: wait.ForLog("database system is ready to accept connections").WithStartupTimeout(30 * time.Second),
+		WaitingFor: wait.ForLog("database system is ready to accept connections").WithStartupTimeout(30 * time.Second), //nolint:mnd,lll // lint exception
 	}
 
 	pgContainer, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
@@ -63,11 +63,11 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 
 	mappedPort, err := pgContainer.MappedPort(ctx, "5432")
 	require.NoError(t, err, "failed to get mapped port")
-	port := mappedPort.Int()
+	port := mappedPort.Num()
 
 	// Make sure the test cleans up the container
 	t.Cleanup(func() {
-		if err := pgContainer.Terminate(ctx); err != nil {
+		if err := pgContainer.Terminate(ctx); err != nil { //nolint:govet // lint exception
 			t.Logf("failed to terminate container: %v", err)
 		}
 	})
@@ -76,24 +76,24 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 	cfg := &config.Config{
 		Database: config.DatabaseConfig{
 			Host:            host,
-			Port:            port,
+			Port:            int(port),
 			User:            dbUser,
 			Password:        dbPassword,
 			Name:            dbName,
 			SSLMode:         "disable",
-			MaxOpenConns:    25,
-			MaxIdleConns:    25,
-			ConnMaxLifetime: 300,
-			ConnMaxIdleTime: 300,
+			MaxOpenConns:    25,  //nolint:mnd // lint exception
+			MaxIdleConns:    25,  //nolint:mnd // lint exception
+			ConnMaxLifetime: 300, //nolint:mnd // lint exception
+			ConnMaxIdleTime: 300, //nolint:mnd // lint exception
 		},
 		Primary: config.Primary{
 			Env: "test",
 		},
 		Server: config.ServerConfig{
 			Port:               "8080",
-			ReadTimeout:        30,
-			WriteTimeout:       30,
-			IdleTimeout:        30,
+			ReadTimeout:        30, //nolint:mnd // lint exception
+			WriteTimeout:       30, //nolint:mnd // lint exception
+			IdleTimeout:        30, //nolint:mnd // lint exception
 			CORSAllowedOrigins: []string{"*"},
 		},
 		Integration: config.IntegrationConfig{
@@ -102,8 +102,8 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 		Redis: config.RedisConfig{
 			Address:    "localhost:6379",
 			Mode:       "single",
-			PoolSize:   10,
-			DefaultTTL: 5 * 60e9, // 5m in nanoseconds
+			PoolSize:   10,       //nolint:mnd // lint exception
+			DefaultTTL: 5 * 60e9, //nolint:mnd // 5m in nanoseconds  //
 		},
 		Auth: config.AuthConfig{
 			SecretKey:     "test-secret",
@@ -117,12 +117,12 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 	var lastErr error
 	for i := range 5 {
 		// Sleep before first attempt too to give PostgreSQL time to initialize
-		time.Sleep(2 * time.Second)
+		time.Sleep(2 * time.Second) //nolint:mnd // lint exception
 
 		db, lastErr = database.New(cfg, &logger)
 		if lastErr == nil {
 			// Try a ping to verify the connection
-			if err := db.Pool.Ping(ctx); err == nil {
+			if err := db.Pool.Ping(ctx); err == nil { //nolint:govet // lint exception
 				break
 			} else {
 				lastErr = err

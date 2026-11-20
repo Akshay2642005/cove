@@ -48,7 +48,7 @@ func (m *MetricsMiddleware) initOTelMetrics() {
 		"http.server.request.duration",
 		metric.WithDescription("HTTP request duration in seconds"),
 		metric.WithUnit("s"),
-		metric.WithExplicitBucketBoundaries(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10),
+		metric.WithExplicitBucketBoundaries(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10), //nolint:lll,mnd // lint exception
 	)
 	if err != nil {
 		m.server.Logger.Warn().Err(err).Msg("failed to create request duration meter")

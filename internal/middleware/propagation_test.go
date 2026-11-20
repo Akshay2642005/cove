@@ -1,4 +1,4 @@
-package middleware
+package middleware //nolint:testpackage // lint exception
 
 import (
 	"context"
@@ -49,8 +49,8 @@ func TestAccessorFunctions(t *testing.T) {
 func TestAccessorFunctionsEmptyContext(t *testing.T) {
 	ctx := context.Background()
 
-	assert.Equal(t, "", RequestIDFrom(ctx))
-	assert.Equal(t, "", UserIDFrom(ctx))
-	assert.Equal(t, "", TraceIDFrom(ctx))
-	assert.Equal(t, "", SpanIDFrom(ctx))
+	assert.Empty(t, RequestIDFrom(ctx))
+	assert.Empty(t, UserIDFrom(ctx))
+	assert.Empty(t, TraceIDFrom(ctx))
+	assert.Empty(t, SpanIDFrom(ctx))
 }

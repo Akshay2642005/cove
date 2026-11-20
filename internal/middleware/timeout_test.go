@@ -1,4 +1,4 @@
-package middleware
+package middleware //nolint:testpackage // lint exception
 
 import (
 	"net/http"

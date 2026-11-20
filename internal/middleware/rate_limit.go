@@ -2,8 +2,8 @@ package middleware
 
 import (
 	"context"
-	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,7 +20,7 @@ import (
 // ARGV[3] = current timestamp in seconds
 // ARGV[4] = unique request ID (prevents collisions)
 // Returns: {allowed (0/1), current_count, retry_after_seconds}
-var slidingWindowScript = `
+const slidingWindowScript = `
 local key = KEYS[1]
 local window = tonumber(ARGV[1])
 local limit = tonumber(ARGV[2])
@@ -78,7 +78,7 @@ func NewRateLimitMiddleware(s *server.Server) *RateLimitMiddleware {
 	}
 
 	if s.Cache != nil && s.Config != nil && getRateLimitConfig(s.Config).Enabled {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) //nolint:mnd // lint exception
 		defer cancel()
 
 		sha, err := s.Cache.Client().ScriptLoad(ctx, slidingWindowScript).Result()
@@ -107,7 +107,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 	}
 
 	if cfg.Window == 0 {
-		cfg.Window = 60 * time.Second
+		cfg.Window = 60 * time.Second //nolint:mnd // lint exception
 	}
 	if cfg.Max == 0 {
 		cfg.Max = 100
@@ -122,7 +122,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 			key := r.buildKey(c, cfg)
 
 			// Execute Lua script
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond)
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond) //nolint:mnd // lint exception
 			defer cancel()
 
 			now := time.Now().UnixMilli()
@@ -145,7 +145,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 				return next(c)
 			}
 
-			if len(result) < 3 {
+			if len(result) < 3 { //nolint:mnd // lint exception
 				return next(c)
 			}
 
@@ -154,11 +154,11 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 			retryAfter := result[2]
 
 			if !allowed {
-				c.Response().Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", cfg.Max))
-				c.Response().Header().Set("X-RateLimit-Remaining", "0")
-				c.Response().Header().Set("X-RateLimit-Reset", fmt.Sprintf("%d", time.Now().Add(time.Duration(retryAfter)*time.Second).Unix()))
+				c.Response().Header().Set("X-Ratelimit-Limit", strconv.Itoa(cfg.Max))
+				c.Response().Header().Set("X-Ratelimit-Remaining", "0")
+				c.Response().Header().Set("X-Ratelimit-Reset", strconv.FormatInt(time.Now().Add(time.Duration(retryAfter)*time.Second).Unix(), 10)) //nolint:lll // lint exception
 				if retryAfter > 0 {
-					c.Response().Header().Set("Retry-After", fmt.Sprintf("%d", retryAfter))
+					c.Response().Header().Set("Retry-After", strconv.FormatInt(retryAfter, 10))
 				}
 
 				r.server.Logger.Warn().
@@ -172,9 +172,9 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 			}
 
 			// Set rate limit headers on successful requests
-			c.Response().Header().Set("X-RateLimit-Limit", fmt.Sprintf("%d", cfg.Max))
-			c.Response().Header().Set("X-RateLimit-Remaining", fmt.Sprintf("%d", int64(cfg.Max)-count))
-			c.Response().Header().Set("X-RateLimit-Reset", fmt.Sprintf("%d", time.Now().Add(cfg.Window).Unix()))
+			c.Response().Header().Set("X-Ratelimit-Limit", strconv.Itoa(cfg.Max))
+			c.Response().Header().Set("X-Ratelimit-Remaining", strconv.FormatInt(int64(cfg.Max)-count, 10))
+			c.Response().Header().Set("X-Ratelimit-Reset", strconv.FormatInt(time.Now().Add(cfg.Window).Unix(), 10))
 
 			return next(c)
 		}

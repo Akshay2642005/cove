@@ -12,15 +12,13 @@ import (
 	"backend/internal/lib/email"
 )
 
-var emailClient *email.Client
-
 func (j *JobService) InitHandlers(config *config.Config, logger *zerolog.Logger) {
-	emailClient = email.NewClient(config, logger)
+	j.emailClient = email.NewClient(config, logger)
 }
 
 func (j *JobService) handleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
 	// Extract request metadata from the task envelope
-	ctx, rawPayload := ExtractMetadata(ctx, t)
+	_, rawPayload := ExtractMetadata(ctx, t)
 
 	var p WelcomeEmailPayload
 	if err := json.Unmarshal(rawPayload, &p); err != nil {
@@ -32,7 +30,7 @@ func (j *JobService) handleWelcomeEmailTask(ctx context.Context, t *asynq.Task) 
 		Str("to", p.To).
 		Msg("Processing welcome email task")
 
-	err := emailClient.SendWelcomeEmail(
+	err := j.emailClient.SendWelcomeEmail(
 		p.To,
 		p.FirstName,
 	)

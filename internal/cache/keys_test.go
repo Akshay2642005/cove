@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -39,9 +40,11 @@ func TestTTLWithJitter(t *testing.T) {
 
 func TestKeyLongSegmentHashing(t *testing.T) {
 	long := ""
-	for i := 0; i < 200; i++ {
-		long += "x"
+	var longSb42 strings.Builder
+	for range 200 {
+		longSb42.WriteString("x")
 	}
+	long += longSb42.String()
 	key := Key("pfx", long)
 	assert.Less(t, len(key), 128, "long segment should be hashed to stay compact")
 }

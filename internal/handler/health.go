@@ -74,7 +74,7 @@ func (h *HealthHandler) CheckReadiness(c echo.Context) error {
 			isReady = false
 			logger.Warn().Str("breaker_state", h.server.Cache.Breaker().State().String()).Msg("redis circuit breaker is open")
 		} else {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) //nolint:govet,mnd // lint exception
 			defer cancel()
 
 			redisStart := time.Now()

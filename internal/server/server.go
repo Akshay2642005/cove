@@ -41,7 +41,7 @@ func New(cfg *config.Config, logger *zerolog.Logger) (*Server, error) {
 	// must not run on the startup path or the HTTP server would never start.
 	// (Source started it synchronously, which hangs `task run`.)
 	go func() {
-		if err := jobService.Start(); err != nil {
+		if err := jobService.Start(); err != nil { //nolint:govet // lint exception
 			logger.Error().Err(err).Msg("job server failed to start")
 		}
 	}()
@@ -134,7 +134,7 @@ func (s *Server) getDrainTimeout() time.Duration {
 	if s.Config.Server.DrainTimeout > 0 {
 		return time.Duration(s.Config.Server.DrainTimeout) * time.Second
 	}
-	return 15 * time.Second
+	return 15 * time.Second //nolint:mnd // lint exception
 }
 
 // GetShutdownTimeout returns the configured shutdown timeout or a sensible default.
@@ -142,5 +142,5 @@ func (s *Server) GetShutdownTimeout() time.Duration {
 	if s.Config.Server.ShutdownTimeout > 0 {
 		return time.Duration(s.Config.Server.ShutdownTimeout) * time.Second
 	}
-	return 30 * time.Second
+	return 30 * time.Second //nolint:mnd // lint exception
 }

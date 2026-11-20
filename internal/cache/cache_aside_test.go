@@ -43,7 +43,7 @@ func TestGetOrSet(t *testing.T) {
 		var callCount atomic.Int32
 		var wg sync.WaitGroup
 
-		for i := 0; i < 20; i++ {
+		for range 20 {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
@@ -63,7 +63,7 @@ func TestGetOrSet(t *testing.T) {
 		val, err := GetOrSet(c, ctx, "fail:origin", time.Minute, func() (string, error) {
 			return "", assert.AnError
 		})
-		assert.Error(t, err)
-		assert.Equal(t, "", val)
+		require.Error(t, err)
+		assert.Empty(t, val)
 	})
 }

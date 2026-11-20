@@ -20,7 +20,7 @@ func CreateTestServer(logger *zerolog.Logger, db *TestDB) *server.Server {
 			Logging: config.LoggingConfig{
 				Level:              "info",
 				Format:             "json",
-				SlowQueryThreshold: 100 * time.Millisecond,
+				SlowQueryThreshold: 100 * time.Millisecond, //nolint:mnd // lint exception
 			},
 			HealthChecks: config.HealthChecksConfig{
 				Enabled: false,

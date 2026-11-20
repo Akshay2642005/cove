@@ -54,7 +54,7 @@ func TestGetSet(t *testing.T) {
 	t.Run("cache miss returns error", func(t *testing.T) {
 		var result string
 		err := Get(c, ctx, "nonexistent", &result)
-		assert.ErrorIs(t, err, ErrCacheMiss)
+		require.ErrorIs(t, err, ErrCacheMiss)
 		assert.True(t, IsCacheMiss(err))
 	})
 
@@ -110,7 +110,7 @@ func TestDelete(t *testing.T) {
 	require.NoError(t, err)
 
 	var r string
-	assert.ErrorIs(t, Get(c, ctx, "del1", &r), ErrCacheMiss)
+	require.ErrorIs(t, Get(c, ctx, "del1", &r), ErrCacheMiss)
 	assert.ErrorIs(t, Get(c, ctx, "del2", &r), ErrCacheMiss)
 }
 
@@ -129,9 +129,9 @@ func TestDeleteByPrefix(t *testing.T) {
 	require.NoError(t, err)
 
 	var r string
-	assert.ErrorIs(t, Get(c, ctx, "ns:item:1", &r), ErrCacheMiss)
-	assert.ErrorIs(t, Get(c, ctx, "ns:item:2", &r), ErrCacheMiss)
-	assert.NoError(t, Get(c, ctx, "other:item:3", &r))
+	require.ErrorIs(t, Get(c, ctx, "ns:item:1", &r), ErrCacheMiss)
+	require.ErrorIs(t, Get(c, ctx, "ns:item:2", &r), ErrCacheMiss)
+	require.NoError(t, Get(c, ctx, "other:item:3", &r))
 	assert.Equal(t, "c", r)
 }
 

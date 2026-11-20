@@ -32,17 +32,17 @@ func TestMarshalUnmarshal(t *testing.T) {
 
 			switch d := tt.dest.(type) {
 			case *string:
-				assert.Equal(t, tt.expected, *d)
+				assert.InDelta(t, tt.expected, *d, 1e-9)
 			case *int:
-				assert.Equal(t, tt.expected, *d)
+				assert.InDelta(t, tt.expected, *d, 1e-9)
 			case *int64:
-				assert.Equal(t, tt.expected, *d)
+				assert.InDelta(t, tt.expected, *d, 1e-9)
 			case *float64:
-				assert.Equal(t, tt.expected, *d)
+				assert.InDelta(t, tt.expected, *d, 1e-9)
 			case *bool:
-				assert.Equal(t, tt.expected, *d)
+				assert.InDelta(t, tt.expected, *d, 1e-9)
 			case *[]byte:
-				assert.Equal(t, tt.expected, *d)
+				assert.InDelta(t, tt.expected, *d, 1e-9)
 			}
 		})
 	}
@@ -51,7 +51,7 @@ func TestMarshalUnmarshal(t *testing.T) {
 func TestUnmarshalInvalid(t *testing.T) {
 	var n int
 	err := UnmarshalValue([]byte("not_a_number"), &n)
-	assert.Error(t, err)
+	require.Error(t, err)
 
 	var b bool
 	err = UnmarshalValue([]byte("not_bool"), &b)

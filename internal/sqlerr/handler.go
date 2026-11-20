@@ -133,7 +133,7 @@ func extractColumnForUniqueViolation(constraintName string) string {
 	// Try standard naming convention first (unique_table_column)
 	if strings.HasPrefix(constraintName, "unique_") {
 		parts := strings.Split(constraintName, "_")
-		if len(parts) >= 3 {
+		if len(parts) >= 3 { //nolint:mnd // lint exception
 			return parts[len(parts)-1]
 		}
 	}

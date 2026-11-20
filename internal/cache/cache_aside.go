@@ -2,6 +2,7 @@ package cache
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -47,7 +48,11 @@ func GetOrSet[T any](c *Cache, ctx context.Context, key string, ttl time.Duratio
 		return *new(T), err
 	}
 
-	return val.(T), nil
+	v, ok := val.(T)
+	if !ok {
+		return *new(T), fmt.Errorf("unexpected cached value type %T", val)
+	}
+	return v, nil
 }
 
 // GetOrSetWithMetrics works like GetOrSet but also logs slow origin calls.

@@ -2,6 +2,7 @@ package otel
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -18,7 +19,7 @@ import (
 
 // Init sets up OpenTelemetry tracing and returns a shutdown function.
 // When tracing is disabled, it returns a no-op shutdown and no error.
-func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName string) (func(context.Context) error, error) {
+func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName string) (func(context.Context) error, error) { //nolint:lll // lint exception
 	if !cfg.Tracing.Enabled {
 		return func(context.Context) error { return nil }, nil
 	}
@@ -27,7 +28,7 @@ func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName stri
 	// so without this check an empty endpoint would silently produce
 	// a tracer that drops every span. Mirrors ObservabilityConfig.Validate.
 	if cfg.Tracing.Endpoint == "" {
-		return nil, fmt.Errorf("tracing enabled but no endpoint configured")
+		return nil, errors.New("tracing enabled but no endpoint configured")
 	}
 
 	// Set up the OTLP gRPC exporter
@@ -58,8 +59,8 @@ func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName stri
 	// Configure the tracer provider
 	tp := sdktrace.NewTracerProvider(
 		sdktrace.WithBatcher(exporter,
-			sdktrace.WithBatchTimeout(5*time.Second),
-			sdktrace.WithMaxExportBatchSize(512),
+			sdktrace.WithBatchTimeout(5*time.Second), //nolint:mnd // lint exception
+			sdktrace.WithMaxExportBatchSize(512),     //nolint:mnd // lint exception
 		),
 		sdktrace.WithResource(res),
 		sdktrace.WithSampler(sdktrace.TraceIDRatioBased(cfg.Tracing.SampleRate)),

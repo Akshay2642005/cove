@@ -10,6 +10,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestBodyLogger_Enabled(t *testing.T) {
@@ -133,11 +134,11 @@ func TestTruncateBody(t *testing.T) {
 	large := []byte(strings.Repeat("a", 2048))
 	result := truncateBody(large)
 	truncatedSuffix := "...(truncated)"
-	assert.Equal(t, maxBodyLogSize+len(truncatedSuffix), len(result))
+	assert.Len(t, result, maxBodyLogSize+len(truncatedSuffix))
 	assert.True(t, strings.HasSuffix(result, truncatedSuffix))
 
 	// Empty body
-	assert.Equal(t, "", truncateBody([]byte{}))
+	assert.Empty(t, truncateBody([]byte{}))
 }
 
 func TestBodyCapture(t *testing.T) {
@@ -146,7 +147,7 @@ func TestBodyCapture(t *testing.T) {
 
 	data := []byte("test data")
 	n, err := capture.Write(data)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	assert.Equal(t, len(data), n)
 
 	// Verify it was written to both writers

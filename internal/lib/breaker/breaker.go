@@ -4,7 +4,7 @@
 // States:
 //   - Closed:   Normal operation. Failures are counted. When the failure
 //     threshold is reached, the breaker transitions to Open.
-//   - Open:     All calls are rejected immediately with ErrCircuitOpen.
+//   - Open:     All calls are rejected immediately with CircuitOpenError.
 //     After the cooldown period, the breaker transitions to HalfOpen.
 //   - HalfOpen: A limited number of probe requests are allowed through.
 //     If they succeed, the breaker transitions to Closed. If any fail,
@@ -88,19 +88,19 @@ func New(name string, cfg Config) *Breaker {
 	}
 }
 
-// ErrCircuitOpen is returned when a call is rejected because the breaker
+// CircuitOpenError is returned when a call is rejected because the breaker
 // is in the Open state.
-type ErrCircuitOpen struct {
+type CircuitOpenError struct {
 	Name     string
 	Cooldown time.Duration
 }
 
-func (e *ErrCircuitOpen) Error() string {
+func (e *CircuitOpenError) Error() string {
 	return "circuit breaker " + e.Name + " is open"
 }
 
 // Allow checks whether a request should be allowed through the breaker.
-// Returns nil if allowed, or ErrCircuitOpen if rejected.
+// Returns nil if allowed, or CircuitOpenError if rejected.
 func (b *Breaker) Allow() error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -115,11 +115,11 @@ func (b *Breaker) Allow() error {
 			b.halfOpenCount = 0
 			return nil
 		}
-		return &ErrCircuitOpen{Name: b.name, Cooldown: b.config.Cooldown}
+		return &CircuitOpenError{Name: b.name, Cooldown: b.config.Cooldown}
 
 	case StateHalfOpen:
 		if b.halfOpenCount >= b.config.SuccessThreshold+b.config.FailureThreshold {
-			return &ErrCircuitOpen{Name: b.name, Cooldown: b.config.Cooldown}
+			return &CircuitOpenError{Name: b.name, Cooldown: b.config.Cooldown}
 		}
 		b.halfOpenCount++
 		return nil
@@ -208,7 +208,7 @@ func (b *Breaker) resetCounts() {
 
 // Execute runs fn if the breaker allows it. If fn succeeds, it calls
 // Success(); if it fails, it calls Failure(). Returns the function's
-// error or ErrCircuitOpen if the call was rejected.
+// error or CircuitOpenError if the call was rejected.
 func (b *Breaker) Execute(fn func() error) error {
 	if err := b.Allow(); err != nil {
 		return err

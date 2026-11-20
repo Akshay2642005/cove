@@ -63,8 +63,8 @@ func TestOpen_RejectsRequests(t *testing.T) {
 	err := b.Allow()
 	require.Error(t, err)
 
-	var openErr *ErrCircuitOpen
-	require.True(t, errors.As(err, &openErr))
+	var openErr *CircuitOpenError
+	require.ErrorAs(t, err, &openErr)
 	assert.Equal(t, "test", openErr.Name)
 }
 
@@ -150,7 +150,8 @@ func TestExecute_RejectedWhenOpen(t *testing.T) {
 		return nil
 	})
 	require.Error(t, err)
-	assert.IsType(t, &ErrCircuitOpen{}, err)
+	var circuitErr *CircuitOpenError
+	assert.ErrorAs(t, err, &circuitErr)
 }
 
 func TestClosed_ResetsFailureCountOnSuccess(t *testing.T) {
@@ -232,11 +233,12 @@ func TestHalfOpen_LimitsProbes(t *testing.T) {
 	require.NoError(t, b.Allow())
 
 	// After exceeding the limit, should reject
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		b.Allow()
 	}
 
 	err := b.Allow()
 	require.Error(t, err)
-	assert.IsType(t, &ErrCircuitOpen{}, err)
+	var circuitErr *CircuitOpenError
+	assert.ErrorAs(t, err, &circuitErr)
 }

@@ -2,6 +2,7 @@ package cache
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"math/rand"
 	"strings"
@@ -22,7 +23,7 @@ func Key(prefix string, parts ...interface{}) string {
 		s := fmt.Sprintf("%v", p)
 		if len(s) > 128 {
 			h := sha256.Sum256([]byte(s))
-			s = fmt.Sprintf("%x", h[:8])
+			s = hex.EncodeToString(h[:8])
 		}
 		b.WriteString(s)
 	}

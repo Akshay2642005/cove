@@ -7,12 +7,14 @@ import (
 	"github.com/rs/zerolog"
 
 	"backend/internal/config"
+	"backend/internal/lib/email"
 )
 
 type JobService struct {
-	Client *asynq.Client
-	server *asynq.Server
-	logger *zerolog.Logger
+	Client      *asynq.Client
+	server      *asynq.Server
+	logger      *zerolog.Logger
+	emailClient *email.Client
 }
 
 // zerologLogger adapts the app's zerolog logger to asynq's Logger interface so
@@ -79,5 +81,5 @@ func (j *JobService) Start() error {
 func (j *JobService) Stop() {
 	j.logger.Info().Msg("Stopping background job server")
 	j.server.Shutdown()
-	j.Client.Close()
+	_ = j.Client.Close()
 }

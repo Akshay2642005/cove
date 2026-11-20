@@ -42,7 +42,7 @@ func TestWithTxRollback(t *testing.T) {
 		}
 		return assert.AnError
 	})
-	assert.Error(t, err)
+	require.Error(t, err)
 
 	// Verify table was NOT committed
 	var exists bool
@@ -67,7 +67,7 @@ func TestWithTxReadOnly(t *testing.T) {
 		IsoLevel:   pgx.ReadCommitted,
 		AccessMode: pgx.ReadOnly,
 	}, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), "INSERT INTO ro_test (val) VALUES ('test')")
+		_, err := tx.Exec(context.Background(), "INSERT INTO ro_test (val) VALUES ('test')") 
 		return err
 	})
 	assert.Error(t, err)

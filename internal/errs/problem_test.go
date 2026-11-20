@@ -64,7 +64,7 @@ func TestProblemSerialization(t *testing.T) {
 	var parsed map[string]interface{}
 	require.NoError(t, json.Unmarshal(data, &parsed))
 
-	assert.Equal(t, float64(400), parsed["status"])
+	assert.InDelta(t, float64(400), parsed["status"], 0)
 	assert.Equal(t, "field missing", parsed["detail"])
 	assert.Equal(t, "field missing", parsed["message"])
 	assert.Equal(t, "req-abc-123", parsed["instance"])
@@ -107,8 +107,8 @@ func TestNewInternalServerError(t *testing.T) {
 
 func TestIsHTTPError(t *testing.T) {
 	err := NewBadRequestError("test", false, nil, nil, nil)
-	assert.True(t, errors.Is(err, &HTTPError{}))
+	require.ErrorIs(t, err, &HTTPError{})
 
 	other := errors.New("not an HTTPError")
-	assert.False(t, errors.Is(other, &HTTPError{}))
+	assert.NotErrorIs(t, other, &HTTPError{})
 }

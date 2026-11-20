@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"time"
 )
@@ -78,7 +79,7 @@ func DefaultObservabilityConfig() *ObservabilityConfig {
 
 func (c *ObservabilityConfig) Validate() error {
 	if c.ServiceName == "" {
-		return fmt.Errorf("service_name is required")
+		return errors.New("service_name is required")
 	}
 
 	// Validate log level
@@ -91,20 +92,20 @@ func (c *ObservabilityConfig) Validate() error {
 
 	// Validate slow query threshold
 	if c.Logging.SlowQueryThreshold < 0 {
-		return fmt.Errorf("logging slow_query_threshold must be non-negative")
+		return errors.New("logging slow_query_threshold must be non-negative")
 	}
 
 	// Validate tracing
 	if c.Tracing.Enabled && c.Tracing.Endpoint == "" {
-		return fmt.Errorf("tracing.endpoint is required when tracing is enabled")
+		return errors.New("tracing.endpoint is required when tracing is enabled")
 	}
 	if c.Tracing.SampleRate < 0 || c.Tracing.SampleRate > 1 {
-		return fmt.Errorf("tracing.sample_rate must be between 0 and 1")
+		return errors.New("tracing.sample_rate must be between 0 and 1")
 	}
 
 	// Validate metrics
 	if c.Metrics.Enabled && c.Metrics.Endpoint == "" {
-		return fmt.Errorf("metrics.endpoint is required when metrics is enabled")
+		return errors.New("metrics.endpoint is required when metrics is enabled")
 	}
 	if c.Metrics.Interval <= 0 {
 		c.Metrics.Interval = 15 * time.Second

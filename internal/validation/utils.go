@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -89,16 +90,17 @@ func validateStructTags(v interface{}) []errs.FieldError {
 func extractCustomErrors(err error) []errs.FieldError {
 	var fieldErrors []errs.FieldError
 
-	switch e := err.(type) {
-	case CustomValidationErrors:
-		for _, ve := range e {
-			fieldErrors = append(fieldErrors, errs.FieldError{
-				Field: ve.Field,
-				Error: ve.Message,
-			})
+	{
+		var e CustomValidationErrors
+		var e1 validator.ValidationErrors
+		switch {
+		case errors.As(err, &e):
+			for _, ve := range e {
+				fieldErrors = append(fieldErrors, errs.FieldError{Field: ve.Field, Error: ve.Message})
+			}
+		case errors.As(err, &e1):
+			fieldErrors = append(fieldErrors, extractValidatorErrors(err)...)
 		}
-	case validator.ValidationErrors:
-		fieldErrors = append(fieldErrors, extractValidatorErrors(err)...)
 	}
 
 	return fieldErrors
@@ -107,7 +109,8 @@ func extractCustomErrors(err error) []errs.FieldError {
 // extractValidatorErrors converts validator.ValidationErrors into FieldErrors
 // with human-readable messages.
 func extractValidatorErrors(err error) []errs.FieldError {
-	validationErrors, ok := err.(validator.ValidationErrors)
+	var validationErrors validator.ValidationErrors
+	ok := errors.As(err, &validationErrors)
 	if !ok {
 		return nil
 	}

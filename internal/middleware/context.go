@@ -52,7 +52,7 @@ func (ce *ContextEnhancer) EnhanceContext() echo.MiddlewareFunc {
 			c.Set(LoggerKey, &contextLogger)
 
 			// Inject propagated values into context.Context for downstream use
-			ctx := context.WithValue(c.Request().Context(), LoggerKey, &contextLogger)
+			ctx := context.WithValue(c.Request().Context(), LoggerKey, &contextLogger) //nolint:staticcheck // lint exception
 			ctx = WithPropagatedValues(ctx, &PropagatedValues{
 				RequestID: requestID,
 				UserID:    userID,

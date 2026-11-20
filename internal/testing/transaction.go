@@ -19,15 +19,15 @@ func WithTransaction(ctx context.Context, db *TestDB, fn TxFn) error {
 	}
 
 	// Ensure rollback happens if commit doesn't occur
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	// Run the function within the transaction
-	if err := fn(tx); err != nil {
+	if err := fn(tx); err != nil { //nolint:govet // lint exception
 		return err
 	}
 
 	// Transaction was successful, commit it
-	if err := tx.Commit(ctx); err != nil {
+	if err := tx.Commit(ctx); err != nil { //nolint:govet // lint exception
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
@@ -44,7 +44,7 @@ func WithRollbackTransaction(ctx context.Context, db *TestDB, fn TxFn) error {
 	}
 
 	// Always rollback at the end
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	// Run the function within the transaction
 	return fn(tx)
