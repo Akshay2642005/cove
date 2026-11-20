@@ -20,7 +20,7 @@ func NewTracingMiddleware(s *server.Server) *TracingMiddleware {
 // EnhanceTracing instruments incoming requests with OpenTelemetry tracing.
 func (tm *TracingMiddleware) EnhanceTracing() echo.MiddlewareFunc {
 	// Check if tracing is enabled
-	if tm.server.Config == nil || !tm.server.Config.Observability.Tracing.Enabled {
+	if tm.server.Config == nil || tm.server.Config.Observability == nil || !tm.server.Config.Observability.Tracing.Enabled {
 		return func(next echo.HandlerFunc) echo.HandlerFunc {
 			return next
 		}

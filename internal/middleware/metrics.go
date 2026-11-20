@@ -23,7 +23,7 @@ type MetricsMiddleware struct {
 func NewMetricsMiddleware(s *server.Server) *MetricsMiddleware {
 	m := &MetricsMiddleware{server: s}
 
-	if s.Config != nil && s.Config.Observability.Metrics.Enabled {
+	if s.Config != nil && s.Config.Observability != nil && s.Config.Observability.Metrics.Enabled {
 		m.initOTelMetrics()
 	}
 
@@ -66,7 +66,7 @@ func (m *MetricsMiddleware) initOTelMetrics() {
 
 // Instrument returns an echo.MiddlewareFunc that records OTel metrics.
 func (m *MetricsMiddleware) Instrument() echo.MiddlewareFunc {
-	if m.server.Config == nil || !m.server.Config.Observability.Metrics.Enabled || m.requestCount == nil {
+	if m.server.Config == nil || m.server.Config.Observability == nil || !m.server.Config.Observability.Metrics.Enabled || m.requestCount == nil {
 		return func(next echo.HandlerFunc) echo.HandlerFunc {
 			return next
 		}
