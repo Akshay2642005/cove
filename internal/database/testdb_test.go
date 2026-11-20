@@ -63,7 +63,7 @@ func setupTestDB(t *testing.T) (*testDB, func()) {
 		t.Skipf("Skipping test: failed to get mapped port: %v", err)
 	}
 
-	dsn := fmt.Sprintf("postgres://%s/%s?sslmode=disable", net.JoinHostPort(host, strconv.Itoa(int(port.Num()))), dbName)
+	dsn := fmt.Sprintf("postgres://testuser:testpass@%s/%s?sslmode=disable", net.JoinHostPort(host, strconv.Itoa(int(port.Num()))), dbName)
 
 	var pool *pgxpool.Pool
 	require.Eventually(t, func() bool {
