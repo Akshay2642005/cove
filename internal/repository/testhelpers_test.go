@@ -33,13 +33,6 @@ func newTestStore(t *testing.T) *testStore {
 	}
 }
 
-// newTestRepositories returns all four repositories over one test pool.
-func newTestRepositories(t *testing.T) *repository.Repositories {
-	t.Helper()
-
-	return newTestStore(t).Repos
-}
-
 // newEndpoint is a factory for endpoints with an explicit owner, enabled flag
 // and timestamps. The secret and URL are fixed so tests never trigger URL
 // validation or DNS resolution.
@@ -93,10 +86,10 @@ func seedEndpointAt(t *testing.T, repos *repository.Repositories, userID string,
 
 // seedEvent inserts an event (and any matching deliveries) through the
 // repository.
-func seedEvent(t *testing.T, repos *repository.Repositories, userID, eventType, key string) *model.Event {
+func seedEvent(t *testing.T, repos *repository.Repositories, userID, key string) *model.Event {
 	t.Helper()
 
-	return seedEventAt(t, repos, userID, eventType, key, time.Now().UTC())
+	return seedEventAt(t, repos, userID, "order.created", key, time.Now().UTC())
 }
 
 // seedEventAt inserts an event with an explicit creation timestamp.

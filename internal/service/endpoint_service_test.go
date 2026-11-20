@@ -43,7 +43,7 @@ func TestCreateEndpointEncryptsSecretAndDefaultsEnabled(t *testing.T) {
 	assert.Equal(t, secret, decrypted, "stored secret must decrypt with the configured key")
 
 	_, err = security.DecryptSecret(stored.SecretEncrypted, security.DeriveKey("some-other-key"))
-	assert.Error(t, err, "the stored secret must not decrypt with a different key")
+	require.Error(t, err, "the stored secret must not decrypt with a different key")
 
 	disabled, _, err := env.endpoints.Create(env.ctx, model.CreateEndpointRequest{
 		URL:     testEndpointURL,

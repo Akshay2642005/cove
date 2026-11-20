@@ -1,6 +1,7 @@
 package model
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -86,6 +87,7 @@ func TestNormalizeEventTypesReturnsFieldErrors(t *testing.T) {
 	req := &SetSubscriptionsRequest{EventTypes: []string{"bad type"}}
 	err := req.Validate()
 	require.Error(t, err)
-	_, ok := err.(validation.CustomValidationErrors)
+	var verr validation.CustomValidationErrors
+	ok := errors.As(err, &verr)
 	assert.True(t, ok)
 }

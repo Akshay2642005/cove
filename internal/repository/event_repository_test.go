@@ -127,7 +127,7 @@ func TestEventRepositoryCreateWithDeliveriesRollsBackOnEventInsertFailure(t *tes
 	userID := "user_event_rollback"
 	eventType := "order.created"
 
-	existing := seedEvent(t, store.Repos, userID, eventType, "duplicate-key")
+	existing := seedEvent(t, store.Repos, userID, "duplicate-key")
 
 	endpoint := seedEndpoint(t, store.Repos, userID, true)
 	seedSubscription(t, store.Repos, endpoint.ID, eventType)
@@ -156,7 +156,7 @@ func TestEventRepositoryGetByUserAndIdempotencyKey(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 
-	event := seedEvent(t, store.Repos, "user_event_idem", "order.created", "idem-key-1")
+	event := seedEvent(t, store.Repos, "user_event_idem", "idem-key-1")
 
 	got, err := store.Repos.Event.GetByUserAndIdempotencyKey(ctx, "user_event_idem", "idem-key-1")
 	require.NoError(t, err)
@@ -166,11 +166,11 @@ func TestEventRepositoryGetByUserAndIdempotencyKey(t *testing.T) {
 
 	_, err = store.Repos.Event.GetByUserAndIdempotencyKey(ctx, "user_event_idem_other", "idem-key-1")
 	require.Error(t, err)
-	assert.ErrorIs(t, err, repository.ErrEventNotFound)
+	require.ErrorIs(t, err, repository.ErrEventNotFound)
 
 	_, err = store.Repos.Event.GetByUserAndIdempotencyKey(ctx, "user_event_idem", "missing-key")
 	require.Error(t, err)
-	assert.ErrorIs(t, err, repository.ErrEventNotFound)
+	require.ErrorIs(t, err, repository.ErrEventNotFound)
 }
 
 func TestEventRepositoryListFiltersPaginatesAndOrders(t *testing.T) {
@@ -226,5 +226,5 @@ func TestEventRepositoryGetByIDNotFound(t *testing.T) {
 
 	_, err := store.Repos.Event.GetByID(context.Background(), uuid.New())
 	require.Error(t, err)
-	assert.ErrorIs(t, err, repository.ErrEventNotFound)
+	require.ErrorIs(t, err, repository.ErrEventNotFound)
 }

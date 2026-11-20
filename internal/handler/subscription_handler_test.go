@@ -15,7 +15,7 @@ func TestSubscriptionHandlerList(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_sub_list"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 	seedSubscription(t, env, ep.ID, "order.created")
 
 	req := newJSONRequest(http.MethodGet, "/api/v1/endpoints/"+ep.ID.String()+"/subscriptions", "")
@@ -36,7 +36,7 @@ func TestSubscriptionHandlerReplace(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_sub_replace"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	body := `{"event_types":["order.created","payment.completed"]}`
 	req := newJSONRequest(http.MethodPut, "/api/v1/endpoints/"+ep.ID.String()+"/subscriptions", body)
@@ -62,14 +62,14 @@ func TestSubscriptionHandlerReplaceInvalidEndpoint(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "user_sub_replace")
 	setParams(c, "id", id)
 	err := env.api.Subscription.Replace(c)
-	assertProblemStatus(t, err, http.StatusNotFound)
+	_ = assertProblemStatus(t, err, http.StatusNotFound)
 }
 
 func TestSubscriptionHandlerDelete(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_sub_delete"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 	subs := seedSubscription(t, env, ep.ID, "order.created")
 
 	req := newJSONRequest(http.MethodDelete, "/api/v1/endpoints/"+ep.ID.String()+"/subscriptions/"+subs[0].ID.String(), "")
@@ -86,12 +86,12 @@ func TestSubscriptionHandlerDeleteNotFound(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_sub_delete_nf"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	id := uuid.New().String()
 	req := newJSONRequest(http.MethodDelete, "/api/v1/endpoints/"+ep.ID.String()+"/subscriptions/"+id, "")
 	c := newAuthedContext(t, env.echo, req, userID)
 	setParams(c, "id", ep.ID.String(), "subscription_id", id)
 	err := env.api.Subscription.Delete(c)
-	assertProblemStatus(t, err, http.StatusNotFound)
+	_ = assertProblemStatus(t, err, http.StatusNotFound)
 }

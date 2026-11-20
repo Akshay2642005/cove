@@ -16,7 +16,7 @@ func TestEndpointHandlerList(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_handler_list"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	req := newJSONRequest(http.MethodGet, "/api/v1/endpoints", "")
 	c := newAuthedContext(t, env.echo, req, userID)
@@ -48,7 +48,7 @@ func TestEndpointHandlerGetByID(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_handler_get"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	req := newJSONRequest(http.MethodGet, "/api/v1/endpoints/"+ep.ID.String(), "")
 	c := newAuthedContext(t, env.echo, req, userID)
@@ -72,7 +72,7 @@ func TestEndpointHandlerGetByIDInvalidID(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "user_handler_get")
 	setParams(c, "id", "not-a-uuid")
 	err := env.api.Endpoint.GetByID(c)
-	assertProblemStatus(t, err, http.StatusBadRequest)
+	_ = assertProblemStatus(t, err, http.StatusBadRequest)
 }
 
 func TestEndpointHandlerGetByIDNotFound(t *testing.T) {
@@ -83,19 +83,19 @@ func TestEndpointHandlerGetByIDNotFound(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "user_handler_get")
 	setParams(c, "id", id)
 	err := env.api.Endpoint.GetByID(c)
-	assertProblemStatus(t, err, http.StatusNotFound)
+	_ = assertProblemStatus(t, err, http.StatusNotFound)
 }
 
 func TestEndpointHandlerGetByIDLimitsAccess(t *testing.T) {
 	env := setupHandlerEnv(t)
 
-	ep := seedEndpoint(t, env, "owner", true)
+	ep := seedEndpoint(t, env, "owner")
 
 	req := newJSONRequest(http.MethodGet, "/api/v1/endpoints/"+ep.ID.String(), "")
 	c := newAuthedContext(t, env.echo, req, "intruder")
 	setParams(c, "id", ep.ID.String())
 	err := env.api.Endpoint.GetByID(c)
-	assertProblemStatus(t, err, http.StatusForbidden)
+	_ = assertProblemStatus(t, err, http.StatusForbidden)
 }
 
 func TestEndpointHandlerCreateRejectsInvalidURL(t *testing.T) {
@@ -105,7 +105,7 @@ func TestEndpointHandlerCreateRejectsInvalidURL(t *testing.T) {
 	req := newJSONRequest(http.MethodPost, "/api/v1/endpoints", body)
 	c := newAuthedContext(t, env.echo, req, "user_handler_create")
 	err := env.api.Endpoint.Create(c)
-	assertProblemStatus(t, err, http.StatusBadRequest)
+	_ = assertProblemStatus(t, err, http.StatusBadRequest)
 }
 
 func TestEndpointHandlerCreateReturnsSecret(t *testing.T) {
@@ -131,7 +131,7 @@ func TestEndpointHandlerUpdate(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_handler_update"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	body := `{"url":"https://example.com/updated","enabled":false}`
 	req := newJSONRequest(http.MethodPatch, "/api/v1/endpoints/"+ep.ID.String(), body)
@@ -152,7 +152,7 @@ func TestEndpointHandlerDelete(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_handler_delete"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	req := newJSONRequest(http.MethodDelete, "/api/v1/endpoints/"+ep.ID.String(), "")
 	c := newAuthedContext(t, env.echo, req, userID)
@@ -168,7 +168,7 @@ func TestEndpointHandlerRotateSecret(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_handler_rotate"
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 
 	req := newJSONRequest(http.MethodPost, "/api/v1/endpoints/"+ep.ID.String()+"/rotate-secret", "")
 	c := newAuthedContext(t, env.echo, req, userID)
@@ -191,5 +191,5 @@ func TestEndpointHandlerRotateSecretInvalidID(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "user_handler_rotate")
 	setParams(c, "id", "not-a-uuid")
 	err := env.api.Endpoint.RotateSecret(c)
-	assertProblemStatus(t, err, http.StatusBadRequest)
+	_ = assertProblemStatus(t, err, http.StatusBadRequest)
 }

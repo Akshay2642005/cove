@@ -17,7 +17,7 @@ func TestListByEventIDOrdersByCreation(t *testing.T) {
 	endpoint := seedEndpoint(t, store.Repos, userID, true)
 	seedSubscription(t, store.Repos, endpoint.ID, "order.created")
 
-	event := seedEvent(t, store.Repos, userID, "order.created", "delivery-list-key")
+	event := seedEvent(t, store.Repos, userID, "delivery-list-key")
 
 	deliveries, err := store.Repos.Delivery.ListByEventID(ctx, event.ID)
 	require.NoError(t, err)
@@ -35,7 +35,7 @@ func TestCountByEventID(t *testing.T) {
 	endpoint := seedEndpoint(t, store.Repos, userID, true)
 	seedSubscription(t, store.Repos, endpoint.ID, "order.created")
 
-	event := seedEvent(t, store.Repos, userID, "order.created", "delivery-count-key")
+	event := seedEvent(t, store.Repos, userID, "delivery-count-key")
 
 	count, err := store.Repos.Delivery.CountByEventID(ctx, event.ID)
 	require.NoError(t, err)
@@ -54,7 +54,7 @@ func TestDuplicateEventEndpointPairIsRejected(t *testing.T) {
 	endpoint := seedEndpoint(t, store.Repos, userID, true)
 	seedSubscription(t, store.Repos, endpoint.ID, "order.created")
 
-	event := seedEvent(t, store.Repos, userID, "order.created", "delivery-dup-key")
+	event := seedEvent(t, store.Repos, userID, "delivery-dup-key")
 
 	_, err := store.DB.Pool.Exec(ctx,
 		`INSERT INTO deliveries (id, event_id, endpoint_id, status, created_at, updated_at)

@@ -95,7 +95,7 @@ func TestDeleteUnknownSubscription(t *testing.T) {
 	endpoint := seedEndpoint(t, store.Repos, "user_sub_delete_unknown", true)
 
 	err := store.Repos.Subscription.Delete(ctx, endpoint.ID, uuid.New())
-	assert.ErrorIs(t, err, repository.ErrSubscriptionNotFound)
+	require.ErrorIs(t, err, repository.ErrSubscriptionNotFound)
 }
 
 func TestDuplicateSubscriptionIsRejected(t *testing.T) {

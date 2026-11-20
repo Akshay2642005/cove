@@ -15,15 +15,15 @@ func TestWithPropagatedValuesRoundTrip(t *testing.T) {
 
 func TestAccessorsReturnEmptyWhenMissing(t *testing.T) {
 	ctx := context.Background()
-	assert.Equal(t, "", UserIDFrom(ctx))
-	assert.Equal(t, "", RequestIDFrom(ctx))
-	assert.Equal(t, "", TraceIDFrom(ctx))
-	assert.Equal(t, "", SpanIDFrom(ctx))
+	assert.Empty(t, UserIDFrom(ctx))
+	assert.Empty(t, RequestIDFrom(ctx))
+	assert.Empty(t, TraceIDFrom(ctx))
+	assert.Empty(t, SpanIDFrom(ctx))
 }
 
 func TestNilValuesAreSafe(t *testing.T) {
 	ctx := WithPropagatedValues(context.Background(), nil)
-	assert.Equal(t, "", UserIDFrom(ctx))
+	assert.Empty(t, UserIDFrom(ctx))
 	v, ok := PropagatedValuesFrom(ctx)
 	assert.True(t, ok)
 	assert.Nil(t, v)

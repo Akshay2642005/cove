@@ -2,7 +2,6 @@ package logger
 
 import (
 	"bytes"
-	"strings"
 	"testing"
 
 	"backend/internal/config"
@@ -28,5 +27,6 @@ func TestNewLoggerJSONOutput(t *testing.T) {
 	assert.NotNil(t, logger)
 	// Ensure it does not panic when writing.
 	logger.Info().Msg("hello")
-	assert.True(t, strings.Contains("hello", "hello"))
+	msg := "hello"
+	assert.Contains(t, msg, "hell")
 }

@@ -11,11 +11,10 @@ import (
 	"backend/internal/model"
 )
 
-func seedEventEndpoint(t *testing.T, env *handlerEnv, userID string) *model.Endpoint {
+func seedEventEndpoint(t *testing.T, env *handlerEnv, userID string) {
 	t.Helper()
-	ep := seedEndpoint(t, env, userID, true)
+	ep := seedEndpoint(t, env, userID)
 	seedSubscription(t, env, ep.ID, "order.created")
-	return ep
 }
 
 func TestEventHandlerCreate(t *testing.T) {
@@ -51,7 +50,7 @@ func TestEventHandlerCreateRequiresIdempotencyKey(t *testing.T) {
 	req := newJSONRequest(http.MethodPost, "/api/v1/events", body)
 	c := newAuthedContext(t, env.echo, req, userID)
 	err := env.api.Event.Create(c)
-	assertProblemStatus(t, err, http.StatusBadRequest)
+	_ = assertProblemStatus(t, err, http.StatusBadRequest)
 }
 
 func TestEventHandlerCreateIdempotent(t *testing.T) {
@@ -99,7 +98,7 @@ func TestEventHandlerCreateConflict(t *testing.T) {
 	req2.Header.Set("Idempotency-Key", "key-conflict")
 	c2 := newAuthedContext(t, env.echo, req2, userID)
 	err := env.api.Event.Create(c2)
-	assertProblemStatus(t, err, http.StatusConflict)
+	_ = assertProblemStatus(t, err, http.StatusConflict)
 }
 
 func TestEventHandlerCreateInvalidPayload(t *testing.T) {
@@ -113,15 +112,14 @@ func TestEventHandlerCreateInvalidPayload(t *testing.T) {
 	req.Header.Set("Idempotency-Key", "key-invalid")
 	c := newAuthedContext(t, env.echo, req, userID)
 	err := env.api.Event.Create(c)
-	assertProblemStatus(t, err, http.StatusBadRequest)
+	_ = assertProblemStatus(t, err, http.StatusBadRequest)
 }
 
 func TestEventHandlerList(t *testing.T) {
 	env := setupHandlerEnv(t)
 
 	userID := "user_event_list"
-	ep := seedEventEndpoint(t, env, userID)
-	_ = ep
+	seedEventEndpoint(t, env, userID)
 
 	body := `{"type":"order.created","data":{"order_id":"order_1"}}`
 	req := newJSONRequest(http.MethodPost, "/api/v1/events", body)
@@ -181,7 +179,7 @@ func TestEventHandlerGetByIDInvalidID(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "user_event_get")
 	setParams(c, "id", "not-a-uuid")
 	err := env.api.Event.GetByID(c)
-	assertProblemStatus(t, err, http.StatusBadRequest)
+	_ = assertProblemStatus(t, err, http.StatusBadRequest)
 }
 
 func TestEventHandlerGetByIDNotFound(t *testing.T) {
@@ -192,5 +190,5 @@ func TestEventHandlerGetByIDNotFound(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "user_event_get")
 	setParams(c, "id", id)
 	err := env.api.Event.GetByID(c)
-	assertProblemStatus(t, err, http.StatusNotFound)
+	_ = assertProblemStatus(t, err, http.StatusNotFound)
 }

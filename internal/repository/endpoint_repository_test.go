@@ -39,7 +39,7 @@ func TestEndpointRepositoryGetNotFound(t *testing.T) {
 
 	_, err := store.Repos.Endpoint.GetByID(context.Background(), uuid.New())
 	require.Error(t, err)
-	assert.ErrorIs(t, err, repository.ErrEndpointNotFound)
+	require.ErrorIs(t, err, repository.ErrEndpointNotFound)
 }
 
 func TestEndpointRepositoryListByUserOrdersAndPaginates(t *testing.T) {
@@ -112,7 +112,7 @@ func TestEndpointRepositoryDelete(t *testing.T) {
 
 	_, err := store.Repos.Endpoint.GetByID(ctx, endpoint.ID)
 	require.Error(t, err)
-	assert.ErrorIs(t, err, repository.ErrEndpointNotFound)
+	require.ErrorIs(t, err, repository.ErrEndpointNotFound)
 
 	require.Error(t, store.Repos.Endpoint.Delete(ctx, uuid.New()))
 }

@@ -97,9 +97,9 @@ func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req mo
 		// between our lookup and insert. Resolve the committed event instead
 		// of surfacing the database error.
 		if isUniqueViolation(createErr) {
-			existing, getErr := s.repo.GetByUserAndIdempotencyKey(ctx, userID, key)
-			if getErr == nil {
-				return s.existingEventResponse(ctx, existing, requestHash)
+			committed, fetchErr := s.repo.GetByUserAndIdempotencyKey(ctx, userID, key)
+			if fetchErr == nil {
+				return s.existingEventResponse(ctx, committed, requestHash)
 			}
 		}
 		return nil, createErr

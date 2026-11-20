@@ -42,14 +42,14 @@ func TestLoadConfigFullEnvironment(t *testing.T) {
 
 func TestLoadConfigRequiresAuthSecrets(t *testing.T) {
 	setRequiredEnv(t)
-	os.Unsetenv("HOOKRELAY_AUTH__SECRET_KEY")
+	_ = os.Unsetenv("HOOKRELAY_AUTH__SECRET_KEY")
 	_, err := LoadConfig()
 	assert.Error(t, err)
 }
 
 func TestLoadConfigRequiresResendKey(t *testing.T) {
 	setRequiredEnv(t)
-	os.Unsetenv("HOOKRELAY_INTEGRATION__RESEND_API_KEY")
+	_ = os.Unsetenv("HOOKRELAY_INTEGRATION__RESEND_API_KEY")
 	_, err := LoadConfig()
 	assert.Error(t, err)
 }

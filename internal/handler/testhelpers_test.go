@@ -96,7 +96,11 @@ func setParams(c echo.Context, namesAndValues ...string) {
 
 // responseRecorder returns the recorder attached to the context.
 func responseRecorder(c echo.Context) *httptest.ResponseRecorder {
-	return c.Response().Writer.(*httptest.ResponseRecorder)
+	rec, ok := c.Response().Writer.(*httptest.ResponseRecorder)
+	if !ok {
+		panic("response writer is not *httptest.ResponseRecorder")
+	}
+	return rec
 }
 
 // decodeJSON decodes a recorded response body into target.
@@ -120,25 +124,9 @@ func assertProblemStatus(t *testing.T, err error, status int) *errs.HTTPError {
 	return problem
 }
 
-// assertProblemResponse asserts that a recorded response is an RFC 7807
-// problem response with the given status.
-func assertProblemResponse(t *testing.T, rec *httptest.ResponseRecorder, status int) *errs.HTTPError {
-	t.Helper()
-
-	assert.Equal(t, status, rec.Code)
-	assert.Contains(t, rec.Header().Get(echo.HeaderContentType), "application/problem+json")
-
-	var problem errs.HTTPError
-	decodeJSON(t, rec, &problem)
-	assert.Equal(t, status, problem.Status)
-	assert.NotEmpty(t, problem.Title)
-	assert.NotEmpty(t, problem.Code)
-	return &problem
-}
-
 // seedEndpoint inserts an endpoint directly through the repository so that URL
 // validation and DNS never run in tests about something else.
-func seedEndpoint(t *testing.T, env *handlerEnv, userID string, enabled bool) *model.Endpoint {
+func seedEndpoint(t *testing.T, env *handlerEnv, userID string) *model.Endpoint {
 	t.Helper()
 
 	now := time.Now().UTC()
@@ -151,7 +139,7 @@ func seedEndpoint(t *testing.T, env *handlerEnv, userID string, enabled bool) *m
 		UserID:          userID,
 		URL:             "https://example.com/webhook",
 		SecretEncrypted: []byte("encrypted-secret"),
-		Enabled:         enabled,
+		Enabled:         true,
 	}
 	require.NoError(t, env.repos.Endpoint.Create(t.Context(), endpoint))
 	return endpoint
@@ -165,23 +153,4 @@ func seedSubscription(t *testing.T, env *handlerEnv, endpointID uuid.UUID, event
 	subscriptions, err := env.repos.Subscription.ReplaceForEndpoint(t.Context(), endpointID, eventTypes)
 	require.NoError(t, err)
 	return subscriptions
-}
-
-// seedEvent inserts an event directly through the repository.
-func seedEvent(t *testing.T, env *handlerEnv, userID, eventType, key, payload string) *model.Event {
-	t.Helper()
-
-	now := time.Now().UTC()
-	event := &model.Event{
-		ID:             uuid.New(),
-		UserID:         userID,
-		EventType:      eventType,
-		Payload:        []byte(payload),
-		IdempotencyKey: &key,
-		RequestHash:    "test-request-hash",
-		CreatedAt:      now,
-	}
-	_, err := env.repos.Event.CreateWithDeliveries(t.Context(), event)
-	require.NoError(t, err)
-	return event
 }
