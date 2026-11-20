@@ -74,11 +74,11 @@ func (h *HealthHandler) CheckReadiness(c echo.Context) error {
 			isReady = false
 			logger.Warn().Str("breaker_state", h.server.Cache.Breaker().State().String()).Msg("redis circuit breaker is open")
 		} else {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) //nolint:govet,mnd // lint exception
-			defer cancel()
+			redisCtx, redisCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer redisCancel()
 
 			redisStart := time.Now()
-			if err := h.server.Cache.Ping(ctx); err != nil {
+			if err := h.server.Cache.Ping(redisCtx); err != nil {
 				h.server.Cache.Breaker().Failure()
 				checks["redis"] = map[string]interface{}{
 					"status":        "unavailable",
@@ -171,11 +171,11 @@ func (h *HealthHandler) CheckHealth(c echo.Context) error {
 			}
 			logger.Warn().Str("breaker_state", h.server.Cache.Breaker().State().String()).Msg("redis circuit breaker is open")
 		} else {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
+			redisCtx, redisCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer redisCancel()
 
 			redisStart := time.Now()
-			if err := h.server.Cache.Ping(ctx); err != nil {
+			if err := h.server.Cache.Ping(redisCtx); err != nil {
 				h.server.Cache.Breaker().Failure()
 				checks["redis"] = map[string]interface{}{
 					"status":        "unhealthy",

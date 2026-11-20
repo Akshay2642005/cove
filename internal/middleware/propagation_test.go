@@ -1,4 +1,4 @@
-package middleware //nolint:testpackage // lint exception
+package middleware
 
 import (
 	"context"

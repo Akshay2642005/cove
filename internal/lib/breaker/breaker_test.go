@@ -93,12 +93,12 @@ func TestHalfOpen_ToClosed(t *testing.T) {
 	time.Sleep(5 * time.Millisecond)
 
 	// First probe succeeds
-	b.Allow()
+	_ = b.Allow()
 	b.Success()
 	assert.Equal(t, StateHalfOpen, b.State())
 
 	// Second probe succeeds — closes
-	b.Allow()
+	_ = b.Allow()
 	b.Success()
 	assert.Equal(t, StateClosed, b.State())
 }
@@ -114,7 +114,7 @@ func TestHalfOpen_ToOpen(t *testing.T) {
 	time.Sleep(5 * time.Millisecond)
 
 	// Probe fails — re-opens
-	b.Allow()
+	_ = b.Allow()
 	b.Failure()
 	assert.Equal(t, StateOpen, b.State())
 }
@@ -234,7 +234,7 @@ func TestHalfOpen_LimitsProbes(t *testing.T) {
 
 	// After exceeding the limit, should reject
 	for range 100 {
-		b.Allow()
+		_ = b.Allow()
 	}
 
 	err := b.Allow()

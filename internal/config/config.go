@@ -187,9 +187,9 @@ func LoadConfig() (*Config, error) {
 	// Merge Redis defaults for any unset fields.
 	mergeRedisWithDefaults(&mainConfig.Redis, DefaultRedisConfig())
 
-	if err := validateConfig(mainConfig); err != nil {
-		logger.Error().Err(err).Msg("config validation failed")
-		return nil, err
+	if validateErr := validateConfig(mainConfig); validateErr != nil {
+		logger.Error().Err(validateErr).Msg("config validation failed")
+		return nil, validateErr
 	}
 
 	return mainConfig, nil

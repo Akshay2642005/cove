@@ -47,17 +47,17 @@ func Migrate(ctx context.Context, logger *zerolog.Logger, cfg *config.Config) er
 	if err != nil {
 		return fmt.Errorf("retrieving database migrations subtree: %w", err)
 	}
-	if err := m.LoadMigrations(subtree); err != nil {
-		return fmt.Errorf("loading database migrations: %w", err)
+	if loadErr := m.LoadMigrations(subtree); loadErr != nil {
+		return fmt.Errorf("loading database migrations: %w", loadErr)
 	}
 	from, err := m.GetCurrentVersion(ctx)
 	if err != nil {
 		return errors.New("retreiving current database migration version")
 	}
-	if err := m.Migrate(ctx); err != nil {
-		return err
+	if migrateErr := m.Migrate(ctx); migrateErr != nil {
+		return migrateErr
 	}
-	if from == int32(len(m.Migrations)) {
+	if int(from) == len(m.Migrations) {
 		logger.Info().Msgf("database schema up to date, version %d", len(m.Migrations))
 	} else {
 		logger.Info().Msgf("migrated database schema, from %d to %d", from, len(m.Migrations))

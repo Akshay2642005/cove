@@ -54,15 +54,15 @@ func WithTxOptions(ctx context.Context, pool *pgxpool.Pool, opts TxOptions, fn T
 		return fmt.Errorf("begin transaction: %w", err)
 	}
 
-	if err := fn(tx); err != nil {
+	if fnErr := fn(tx); fnErr != nil {
 		if rbErr := tx.Rollback(ctx); rbErr != nil {
-			return fmt.Errorf("rollback failed: %w (original error: %w)", rbErr, err)
+			return fmt.Errorf("rollback failed: %w (original error: %w)", rbErr, fnErr)
 		}
-		return err
+		return fnErr
 	}
 
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit transaction: %w", err)
+	if commitErr := tx.Commit(ctx); commitErr != nil {
+		return fmt.Errorf("commit transaction: %w", commitErr)
 	}
 
 	return nil

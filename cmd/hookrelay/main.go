@@ -35,12 +35,12 @@ func main() {
 	// Auto-migrate if configured (runs in any environment when enabled)
 	if cfg.Database.AutoMigrate {
 		log.Info().Msg("auto-migrate enabled, running database migrations")
-		if err := database.Migrate(context.Background(), &log, cfg); err != nil {
-			log.Fatal().Err(err).Msg("auto-migration failed")
+		if migrateErr := database.Migrate(context.Background(), &log, cfg); migrateErr != nil {
+			log.Fatal().Err(migrateErr).Msg("auto-migration failed")
 		}
 	} else if cfg.Primary.Env != "local" {
-		if err := database.Migrate(context.Background(), &log, cfg); err != nil {
-			log.Fatal().Err(err).Msg("failed to migrate database")
+		if migrateErr := database.Migrate(context.Background(), &log, cfg); migrateErr != nil {
+			log.Fatal().Err(migrateErr).Msg("failed to migrate database")
 		}
 	}
 
@@ -82,8 +82,8 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 
 	// Shutdown OpenTelemetry first (flush pending traces/metrics)
-	if err := otelShutdown(shutdownCtx); err != nil {
-		log.Warn().Err(err).Msg("failed to shutdown OpenTelemetry")
+	if shutdownErr := otelShutdown(shutdownCtx); shutdownErr != nil {
+		log.Warn().Err(shutdownErr).Msg("failed to shutdown OpenTelemetry")
 	}
 
 	// Shutdown server (ordered: HTTP drain → DB → cache → jobs)

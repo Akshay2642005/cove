@@ -78,7 +78,7 @@ func NewRateLimitMiddleware(s *server.Server) *RateLimitMiddleware {
 	}
 
 	if s.Cache != nil && s.Config != nil && getRateLimitConfig(s.Config).Enabled {
-		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second) //nolint:mnd // lint exception
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 
 		sha, err := s.Cache.Client().ScriptLoad(ctx, slidingWindowScript).Result()
@@ -107,7 +107,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 	}
 
 	if cfg.Window == 0 {
-		cfg.Window = 60 * time.Second //nolint:mnd // lint exception
+		cfg.Window = 60 * time.Second
 	}
 	if cfg.Max == 0 {
 		cfg.Max = 100
@@ -122,7 +122,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 			key := r.buildKey(c, cfg)
 
 			// Execute Lua script
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond) //nolint:mnd // lint exception
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond)
 			defer cancel()
 
 			now := time.Now().UnixMilli()
@@ -145,7 +145,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 				return next(c)
 			}
 
-			if len(result) < 3 { //nolint:mnd // lint exception
+			if len(result) < 3 {
 				return next(c)
 			}
 
@@ -156,7 +156,7 @@ func (r *RateLimitMiddleware) Handle() echo.MiddlewareFunc {
 			if !allowed {
 				c.Response().Header().Set("X-Ratelimit-Limit", strconv.Itoa(cfg.Max))
 				c.Response().Header().Set("X-Ratelimit-Remaining", "0")
-				c.Response().Header().Set("X-Ratelimit-Reset", strconv.FormatInt(time.Now().Add(time.Duration(retryAfter)*time.Second).Unix(), 10)) //nolint:lll // lint exception
+				c.Response().Header().Set("X-Ratelimit-Reset", strconv.FormatInt(time.Now().Add(time.Duration(retryAfter)*time.Second).Unix(), 10))
 				if retryAfter > 0 {
 					c.Response().Header().Set("Retry-After", strconv.FormatInt(retryAfter, 10))
 				}

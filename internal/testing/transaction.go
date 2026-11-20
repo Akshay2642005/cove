@@ -22,13 +22,13 @@ func WithTransaction(ctx context.Context, db *TestDB, fn TxFn) error {
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	// Run the function within the transaction
-	if err := fn(tx); err != nil { //nolint:govet // lint exception
-		return err
+	if fnErr := fn(tx); fnErr != nil {
+		return fnErr
 	}
 
 	// Transaction was successful, commit it
-	if err := tx.Commit(ctx); err != nil { //nolint:govet // lint exception
-		return fmt.Errorf("failed to commit transaction: %w", err)
+	if commitErr := tx.Commit(ctx); commitErr != nil {
+		return fmt.Errorf("failed to commit transaction: %w", commitErr)
 	}
 
 	return nil

@@ -1,4 +1,4 @@
-package otel //nolint:testpackage // lint exception
+package otel
 
 import (
 	"context"

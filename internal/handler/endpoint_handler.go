@@ -97,9 +97,9 @@ func (h *EndpointHandler) Update(c echo.Context) error {
 	}
 
 	return Handle(h.Handler, func(ctx context.Context, req *model.UpdateEndpointRequest) (any, error) {
-		endpoint, err := h.endpointService.Update(ctx, id, *req)
-		if err != nil {
-			return nil, err
+		endpoint, updateErr := h.endpointService.Update(ctx, id, *req)
+		if updateErr != nil {
+			return nil, updateErr
 		}
 		return model.EndpointFromModel(endpoint), nil
 	}, 200, &model.UpdateEndpointRequest{})(c)
@@ -112,8 +112,8 @@ func (h *EndpointHandler) Delete(c echo.Context) error {
 		return errs.NewBadRequestError("invalid endpoint ID", false, nil, nil, nil)
 	}
 
-	if err := h.endpointService.Delete(c.Request().Context(), id); err != nil {
-		return err
+	if deleteErr := h.endpointService.Delete(c.Request().Context(), id); deleteErr != nil {
+		return deleteErr
 	}
 
 	return c.NoContent(204)
@@ -127,14 +127,14 @@ func (h *EndpointHandler) RotateSecret(c echo.Context) error {
 	}
 
 	return Handle(h.Handler, func(ctx context.Context, req *model.EmptyRequest) (any, error) {
-		secret, err := h.endpointService.RotateSecret(ctx, id)
-		if err != nil {
-			return nil, err
+		secret, rotateErr := h.endpointService.RotateSecret(ctx, id)
+		if rotateErr != nil {
+			return nil, rotateErr
 		}
 
-		endpoint, err := h.endpointService.GetByID(ctx, id)
-		if err != nil {
-			return nil, err
+		endpoint, getErr := h.endpointService.GetByID(ctx, id)
+		if getErr != nil {
+			return nil, getErr
 		}
 
 		resp := model.EndpointWithSecretResponse{

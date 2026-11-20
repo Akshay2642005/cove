@@ -73,6 +73,6 @@ func ValidateInputLength(input string, minLength, maxLength int) bool {
 // Note: This is not a substitute for proper parameterized queries
 func StripSQLKeywords(input string) string {
 	// Remove common SQL keywords (case-insensitive)
-	keywordRegex := regexp.MustCompile(`(?i)\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE|EXEC|SCRIPT)\b`) //nolint:lll // lint exception
+	keywordRegex := regexp.MustCompile(`(?i)\b(SELECT|INSERT|UPDATE|DELETE|DROP|UNION|ALTER|CREATE|TRUNCATE|EXEC|SCRIPT)\b`)
 	return keywordRegex.ReplaceAllString(input, "")
 }

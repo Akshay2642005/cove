@@ -30,8 +30,8 @@ func EncryptSecret(plaintext string, key []byte) ([]byte, error) {
 		return nil, err
 	}
 	nonce := make([]byte, gcm.NonceSize())
-	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
-		return nil, err
+	if _, readErr := io.ReadFull(rand.Reader, nonce); readErr != nil {
+		return nil, readErr
 	}
 	ciphertext := gcm.Seal(nonce, nonce, []byte(plaintext), nil)
 	return ciphertext, nil

@@ -34,15 +34,15 @@ func TestSingleflightDo(t *testing.T) {
 	})
 
 	t.Run("allows subsequent calls after completion", func(t *testing.T) {
-		g := newGroup()
+		g2 := newGroup()
 		var count atomic.Int32
 
-		_, _ = g.Do("key", func() (interface{}, error) {
+		_, _ = g2.Do("key", func() (interface{}, error) {
 			count.Add(1)
 			return 1, nil
 		})
 
-		_, _ = g.Do("key", func() (interface{}, error) {
+		_, _ = g2.Do("key", func() (interface{}, error) {
 			count.Add(1)
 			return 2, nil
 		})
@@ -51,8 +51,8 @@ func TestSingleflightDo(t *testing.T) {
 	})
 
 	t.Run("propagates errors", func(t *testing.T) {
-		g := newGroup()
-		_, err := g.Do("err", func() (interface{}, error) {
+		g2 := newGroup()
+		_, err := g2.Do("err", func() (interface{}, error) {
 			return nil, assert.AnError
 		})
 		assert.ErrorIs(t, err, assert.AnError)

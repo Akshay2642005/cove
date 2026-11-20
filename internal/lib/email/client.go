@@ -33,8 +33,8 @@ func (c *Client) SendEmail(to, subject string, templateName Template, data map[s
 	}
 
 	var body bytes.Buffer
-	if err := tmpl.Execute(&body, data); err != nil {
-		return errors.Wrapf(err, "failed to execute email template %s", templateName)
+	if execErr := tmpl.Execute(&body, data); execErr != nil {
+		return errors.Wrapf(execErr, "failed to execute email template %s", templateName)
 	}
 
 	params := &resend.SendEmailRequest{

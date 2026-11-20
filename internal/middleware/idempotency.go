@@ -37,7 +37,7 @@ type idempotencyEntry struct {
 
 func NewIdempotencyMiddleware(s *server.Server, cfg IdempotencyConfig) *idempotencyMiddleware {
 	if cfg.TTL == 0 {
-		cfg.TTL = 24 * time.Hour //nolint:mnd // lint exception
+		cfg.TTL = 24 * time.Hour
 	}
 	if cfg.KeyPrefix == "" {
 		cfg.KeyPrefix = "idemp:"
@@ -49,7 +49,7 @@ func NewIdempotencyMiddleware(s *server.Server, cfg IdempotencyConfig) *idempote
 	}
 }
 
-func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc { //nolint:gocognit // lint exception
+func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc {
 	if !im.config.Enabled || im.server.Cache == nil {
 		return func(next echo.HandlerFunc) echo.HandlerFunc {
 			return next
@@ -81,7 +81,7 @@ func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc { //nolint:gocogni
 			cacheKey := im.buildKey(c, idempotencyKey)
 
 			// Check for existing entry
-			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond) //nolint:mnd // lint exception
+			ctx, cancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond)
 			defer cancel()
 
 			var entry idempotencyEntry
@@ -114,7 +114,7 @@ func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc { //nolint:gocogni
 
 			// Only cache successful responses
 			if rec.status >= 200 && rec.status < 300 && rec.body.Len() > 0 {
-				entry := idempotencyEntry{ //nolint:govet // lint exception
+				cachedEntry := idempotencyEntry{
 					StatusCode:  rec.status,
 					Body:        rec.body.Bytes(),
 					ContentType: rec.contentType(),
@@ -122,9 +122,9 @@ func (im *idempotencyMiddleware) Handle() echo.MiddlewareFunc { //nolint:gocogni
 				}
 
 				// Store in cache (best-effort)
-				storeCtx, storeCancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond) //nolint:lll,mnd // lint exception
+				storeCtx, storeCancel := context.WithTimeout(c.Request().Context(), 500*time.Millisecond)
 				defer storeCancel()
-				_ = cache.Set(im.server.Cache, storeCtx, cacheKey, entry, im.config.TTL)
+				_ = cache.Set(im.server.Cache, storeCtx, cacheKey, cachedEntry, im.config.TTL)
 			}
 
 			return nil

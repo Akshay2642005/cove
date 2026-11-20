@@ -67,8 +67,8 @@ func TestWithTxReadOnly(t *testing.T) {
 		IsoLevel:   pgx.ReadCommitted,
 		AccessMode: pgx.ReadOnly,
 	}, func(tx pgx.Tx) error {
-		_, err := tx.Exec(context.Background(), "INSERT INTO ro_test (val) VALUES ('test')") 
-		return err
+		_, execErr := tx.Exec(context.Background(), "INSERT INTO ro_test (val) VALUES ('test')")
+		return execErr
 	})
 	assert.Error(t, err)
 }

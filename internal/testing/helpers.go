@@ -56,7 +56,7 @@ func ProjectRoot(t *testing.T) string {
 	require.NoError(t, err, "failed to get working directory")
 
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil { //nolint:govet // lint exception
+		if _, statErr := os.Stat(filepath.Join(dir, "go.mod")); statErr == nil {
 			return dir
 		}
 

@@ -59,9 +59,9 @@ func (global *GlobalMiddlewares) RequestLogger() echo.MiddlewareFunc {
 			var e *zerolog.Event
 
 			switch {
-			case statusCode >= 500: //nolint:mnd // lint exception
+			case statusCode >= 500:
 				e = logger.Error().Err(v.Error)
-			case statusCode >= 400: //nolint:mnd // lint exception
+			case statusCode >= 400:
 				e = logger.Warn()
 			default:
 				e = logger.Info()
@@ -113,7 +113,7 @@ func (global *GlobalMiddlewares) getHSTSMaxAge() int {
 	}
 	// Default: 1 year in production, 0 in dev
 	if global.server.Config.Primary.Env == "production" {
-		return 31536000 //nolint:mnd // lint exception
+		return 31536000
 	}
 	return 0
 }
@@ -130,7 +130,7 @@ func (global *GlobalMiddlewares) Compression() echo.MiddlewareFunc {
 			}
 			return false
 		},
-		Level: 5, //nolint:mnd // balanced speed/ratio  //
+		Level: 5,
 	})
 }
 

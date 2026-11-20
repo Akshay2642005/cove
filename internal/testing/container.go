@@ -25,7 +25,7 @@ type TestDB struct {
 }
 
 // SetupTestDB creates a Postgres container and applies migrations
-func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint exception
+func SetupTestDB(t *testing.T) (*TestDB, func()) {
 	t.Helper()
 
 	defer func() {
@@ -47,7 +47,7 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint excep
 			"POSTGRES_USER":     dbUser,
 			"POSTGRES_PASSWORD": dbPassword,
 		},
-		WaitingFor: wait.ForLog("database system is ready to accept connections").WithStartupTimeout(30 * time.Second), //nolint:mnd,lll // lint exception
+		WaitingFor: wait.ForLog("database system is ready to accept connections").WithStartupTimeout(30 * time.Second),
 	}
 
 	pgContainer, err := testcontainers.GenericContainer(ctx, testcontainers.GenericContainerRequest{
@@ -67,8 +67,8 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint excep
 
 	// Make sure the test cleans up the container
 	t.Cleanup(func() {
-		if err := pgContainer.Terminate(ctx); err != nil { //nolint:govet // lint exception
-			t.Logf("failed to terminate container: %v", err)
+		if terminateErr := pgContainer.Terminate(ctx); terminateErr != nil {
+			t.Logf("failed to terminate container: %v", terminateErr)
 		}
 	})
 
@@ -81,19 +81,19 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint excep
 			Password:        dbPassword,
 			Name:            dbName,
 			SSLMode:         "disable",
-			MaxOpenConns:    25,  //nolint:mnd // lint exception
-			MaxIdleConns:    25,  //nolint:mnd // lint exception
-			ConnMaxLifetime: 300, //nolint:mnd // lint exception
-			ConnMaxIdleTime: 300, //nolint:mnd // lint exception
+			MaxOpenConns:    25,
+			MaxIdleConns:    25,
+			ConnMaxLifetime: 300,
+			ConnMaxIdleTime: 300,
 		},
 		Primary: config.Primary{
 			Env: "test",
 		},
 		Server: config.ServerConfig{
 			Port:               "8080",
-			ReadTimeout:        30, //nolint:mnd // lint exception
-			WriteTimeout:       30, //nolint:mnd // lint exception
-			IdleTimeout:        30, //nolint:mnd // lint exception
+			ReadTimeout:        30,
+			WriteTimeout:       30,
+			IdleTimeout:        30,
 			CORSAllowedOrigins: []string{"*"},
 		},
 		Integration: config.IntegrationConfig{
@@ -102,8 +102,8 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint excep
 		Redis: config.RedisConfig{
 			Address:    "localhost:6379",
 			Mode:       "single",
-			PoolSize:   10,       //nolint:mnd // lint exception
-			DefaultTTL: 5 * 60e9, //nolint:mnd // 5m in nanoseconds  //
+			PoolSize:   10,
+			DefaultTTL: 5 * 60e9,
 		},
 		Auth: config.AuthConfig{
 			SecretKey:     "test-secret",
@@ -117,16 +117,16 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) { //nolint:funlen // lint excep
 	var lastErr error
 	for i := range 5 {
 		// Sleep before first attempt too to give PostgreSQL time to initialize
-		time.Sleep(2 * time.Second) //nolint:mnd // lint exception
+		time.Sleep(2 * time.Second)
 
 		db, lastErr = database.New(cfg, &logger)
 		if lastErr == nil {
 			// Try a ping to verify the connection
-			if err := db.Pool.Ping(ctx); err == nil { //nolint:govet // lint exception
+			if pingErr := db.Pool.Ping(ctx); pingErr == nil {
 				break
 			} else {
-				lastErr = err
-				logger.Warn().Err(err).Msg("Failed to ping database, will retry")
+				lastErr = pingErr
+				logger.Warn().Err(pingErr).Msg("Failed to ping database, will retry")
 				db.Pool.Close() // Close the failed connection
 			}
 		} else {

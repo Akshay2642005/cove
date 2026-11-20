@@ -41,9 +41,9 @@ func Set[T any](c *Cache, ctx context.Context, key string, value T, ttl time.Dur
 		return err
 	}
 
-	if err := c.client.Set(ctx, key, data, ttl).Err(); err != nil {
+	if setErr := c.client.Set(ctx, key, data, ttl).Err(); setErr != nil {
 		c.metrics.RecordError()
-		return err
+		return setErr
 	}
 
 	return nil
@@ -73,9 +73,9 @@ func Delete(c *Cache, ctx context.Context, keys ...string) error {
 		return nil
 	}
 
-	if err := c.client.Del(ctx, keys...).Err(); err != nil {
+	if delErr := c.client.Del(ctx, keys...).Err(); delErr != nil {
 		c.metrics.RecordError()
-		return err
+		return delErr
 	}
 
 	return nil
@@ -95,9 +95,9 @@ func DeleteByPrefix(c *Cache, ctx context.Context, prefix string) error {
 		}
 
 		if len(keys) > 0 {
-			if err := c.client.Del(ctx, keys...).Err(); err != nil {
+			if delErr := c.client.Del(ctx, keys...).Err(); delErr != nil {
 				c.metrics.RecordError()
-				return err
+				return delErr
 			}
 		}
 

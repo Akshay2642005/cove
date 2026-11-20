@@ -1,10 +1,11 @@
 package cache
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"math/rand"
+	"math/big"
 	"strings"
 	"time"
 )
@@ -53,6 +54,10 @@ func TTLWithJitter(ttl time.Duration, jitterPct float64) time.Duration {
 	}
 
 	half := jitterPct * float64(ttl)
-	jitter := time.Duration(rand.Int63n(int64(2*half+1))) - time.Duration(half)
+	n, err := rand.Int(rand.Reader, big.NewInt(int64(2*half+1)))
+	if err != nil {
+		return ttl
+	}
+	jitter := time.Duration(n.Int64()) - time.Duration(half)
 	return ttl + jitter
 }

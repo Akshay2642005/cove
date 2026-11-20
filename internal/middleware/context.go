@@ -9,6 +9,8 @@ import (
 	"backend/internal/server"
 )
 
+type contextKey string
+
 const (
 	UserIDKey   = "user_id"
 	UserRoleKey = "user_role"
@@ -52,7 +54,7 @@ func (ce *ContextEnhancer) EnhanceContext() echo.MiddlewareFunc {
 			c.Set(LoggerKey, &contextLogger)
 
 			// Inject propagated values into context.Context for downstream use
-			ctx := context.WithValue(c.Request().Context(), LoggerKey, &contextLogger) //nolint:staticcheck // lint exception
+			ctx := context.WithValue(c.Request().Context(), contextKey("logger"), &contextLogger)
 			ctx = WithPropagatedValues(ctx, &PropagatedValues{
 				RequestID: requestID,
 				UserID:    userID,

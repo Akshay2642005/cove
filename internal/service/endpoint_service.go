@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,14 +45,14 @@ func (s *EndpointService) currentUserID(ctx context.Context) (string, error) {
 }
 
 // Create creates a new endpoint.
-func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRequest) (*model.Endpoint, string, error) { //nolint:lll // lint exception
+func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRequest) (*model.Endpoint, string, error) {
 	userID, err := s.currentUserID(ctx)
 	if err != nil {
 		return nil, "", err
 	}
 
-	if err := security.ValidateDestinationURL(ctx, req.URL); err != nil { //nolint:govet // lint exception
-		return nil, "", errs.NewBadRequestError(err.Error(), false, nil, nil, nil)
+	if validateErr := security.ValidateDestinationURL(ctx, req.URL); validateErr != nil {
+		return nil, "", errs.NewBadRequestError(validateErr.Error(), false, nil, nil, nil)
 	}
 
 	secret, err := security.GenerateSecret()
@@ -81,8 +82,8 @@ func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRe
 		Enabled:         enabled,
 	}
 
-	if err := s.repo.Create(ctx, endpoint); err != nil { //nolint:govet // lint exception
-		return nil, "", err
+	if createErr := s.repo.Create(ctx, endpoint); createErr != nil {
+		return nil, "", createErr
 	}
 	return endpoint, secret, nil
 }
@@ -91,6 +92,9 @@ func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRe
 func (s *EndpointService) GetByID(ctx context.Context, id uuid.UUID) (*model.Endpoint, error) {
 	endpoint, err := s.repo.GetByID(ctx, id)
 	if err != nil {
+		if errors.Is(err, repository.ErrEndpointNotFound) {
+			return nil, errs.ProblemNotFound("Endpoint")
+		}
 		return nil, err
 	}
 	if endpoint == nil {
@@ -130,7 +134,7 @@ func (s *EndpointService) List(ctx context.Context, req model.ListEndpointsReque
 }
 
 // Update modifies an endpoint.
-func (s *EndpointService) Update(ctx context.Context, id uuid.UUID, req model.UpdateEndpointRequest) (*model.Endpoint, error) { //nolint:lll // lint exception
+func (s *EndpointService) Update(ctx context.Context, id uuid.UUID, req model.UpdateEndpointRequest) (*model.Endpoint, error) {
 	endpoint, err := s.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -138,8 +142,8 @@ func (s *EndpointService) Update(ctx context.Context, id uuid.UUID, req model.Up
 
 	url := endpoint.URL
 	if req.URL != "" {
-		if err := security.ValidateDestinationURL(ctx, req.URL); err != nil { //nolint:govet // lint exception
-			return nil, errs.NewBadRequestError(err.Error(), false, nil, nil, nil)
+		if validateErr := security.ValidateDestinationURL(ctx, req.URL); validateErr != nil {
+			return nil, errs.NewBadRequestError(validateErr.Error(), false, nil, nil, nil)
 		}
 		url = req.URL
 	}
@@ -148,8 +152,8 @@ func (s *EndpointService) Update(ctx context.Context, id uuid.UUID, req model.Up
 		enabled = *req.Enabled
 	}
 
-	if err := s.repo.Update(ctx, id, url, enabled); err != nil { //nolint:govet // lint exception
-		return nil, err
+	if updateErr := s.repo.Update(ctx, id, url, enabled); updateErr != nil {
+		return nil, updateErr
 	}
 	return s.GetByID(ctx, id)
 }
@@ -176,8 +180,8 @@ func (s *EndpointService) RotateSecret(ctx context.Context, id uuid.UUID) (strin
 	if err != nil {
 		return "", err
 	}
-	if err := s.repo.RotateSecret(ctx, id, encrypted); err != nil { //nolint:govet // lint exception
-		return "", err
+	if rotateErr := s.repo.RotateSecret(ctx, id, encrypted); rotateErr != nil {
+		return "", rotateErr
 	}
 	return secret, nil
 }
