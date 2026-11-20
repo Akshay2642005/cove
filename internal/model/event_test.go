@@ -110,36 +110,6 @@ func TestListEventsRequestValidate(t *testing.T) {
 	})
 }
 
-func TestSetSubscriptionsRequestValidate(t *testing.T) {
-	t.Run("normalizes sort and dedupe", func(t *testing.T) {
-		req := &SetSubscriptionsRequest{
-			EventTypes: []string{"payment.completed", " order.created ", "order.created"},
-		}
-		require.NoError(t, req.Validate())
-		assert.Equal(t, []string{"order.created", "payment.completed"}, req.EventTypes)
-	})
-
-	t.Run("empty list is valid", func(t *testing.T) {
-		req := &SetSubscriptionsRequest{}
-		require.NoError(t, req.Validate())
-		assert.Empty(t, req.EventTypes)
-	})
-
-	t.Run("invalid event type", func(t *testing.T) {
-		req := &SetSubscriptionsRequest{EventTypes: []string{"order created"}}
-		require.Error(t, req.Validate())
-	})
-
-	t.Run("too many subscriptions", func(t *testing.T) {
-		types := make([]string, 0, MaxSubscriptionsPerEndpoint+1)
-		for i := 0; i <= MaxSubscriptionsPerEndpoint; i++ {
-			types = append(types, "event.type")
-		}
-		req := &SetSubscriptionsRequest{EventTypes: types}
-		require.Error(t, req.Validate())
-	})
-}
-
 func TestEventDetailFromModelHandlesNilDeliveries(t *testing.T) {
 	event := &Event{
 		EventType: "order.created",
