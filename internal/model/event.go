@@ -54,17 +54,20 @@ func (r *CreateEventRequest) Validate() error {
 	var fieldErrors validation.CustomValidationErrors
 
 	eventType := strings.TrimSpace(r.Type)
-	if eventType == "" {
+	switch {
+	case eventType == "":
 		fieldErrors = append(fieldErrors, validation.CustomValidationError{
 			Field:   "type",
 			Message: "event type is required",
 		})
-	} else if len(eventType) > MaxEventTypeLength {
+
+	case len(eventType) > MaxEventTypeLength:
 		fieldErrors = append(fieldErrors, validation.CustomValidationError{
 			Field:   "type",
 			Message: "event type must be at most 255 characters",
 		})
-	} else if !eventTypePattern.MatchString(eventType) {
+
+	case !eventTypePattern.MatchString(eventType):
 		fieldErrors = append(fieldErrors, validation.CustomValidationError{
 			Field:   "type",
 			Message: "event type must match ^[A-Za-z0-9][A-Za-z0-9._:-]*$",
