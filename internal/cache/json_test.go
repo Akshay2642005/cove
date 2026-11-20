@@ -32,17 +32,17 @@ func TestMarshalUnmarshal(t *testing.T) {
 
 			switch d := tt.dest.(type) {
 			case *string:
-				assert.InDelta(t, tt.expected, *d, 1e-9)
+				assert.Equal(t, tt.expected, *d)
 			case *int:
-				assert.InDelta(t, tt.expected, *d, 1e-9)
+				assert.Equal(t, tt.expected, *d)
 			case *int64:
-				assert.InDelta(t, tt.expected, *d, 1e-9)
+				assert.Equal(t, tt.expected, *d)
 			case *float64:
 				assert.InDelta(t, tt.expected, *d, 1e-9)
 			case *bool:
-				assert.InDelta(t, tt.expected, *d, 1e-9)
+				assert.Equal(t, tt.expected, *d)
 			case *[]byte:
-				assert.InDelta(t, tt.expected, *d, 1e-9)
+				assert.Equal(t, tt.expected, *d)
 			}
 		})
 	}
