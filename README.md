@@ -357,18 +357,119 @@ doesn't, don't start one.
 
 ## The API
 
-Protected routes expect `Authorization: Bearer <clerk-jwt>`.
+Protected routes expect `Authorization: Bearer <clerk-jwt>`. The
+authenticated user is the project boundary: an endpoint, event or delivery
+is only visible to the user that owns it.
 
 | Method | Path | Auth | What it does |
 |---|---|---|---|
 | GET | `/healthz` | — | Liveness: is the process alive? |
 | GET | `/readyz` | — | Readiness: can it serve? checks DB + Redis |
 | GET | `/status` | — | Legacy health details |
-| GET | `/api/v1/posts` | Clerk | List posts (`page`, `limit`, `status` filter) |
-| POST | `/api/v1/posts` | Clerk | Create a post (send `Idempotency-Key` to dedupe retries) |
-| GET | `/api/v1/posts/:id` | Clerk | Fetch one post |
-| PUT | `/api/v1/posts/:id` | Clerk | Update a post |
-| DELETE | `/api/v1/posts/:id` | Clerk | Delete a post (empty 204) |
+| GET | `/api/v1/endpoints` | Clerk | List endpoints (`page`, `limit`) |
+| POST | `/api/v1/endpoints` | Clerk | Register an endpoint (returns its signing secret once) |
+| GET | `/api/v1/endpoints/:id` | Clerk | Fetch one endpoint |
+| PATCH | `/api/v1/endpoints/:id` | Clerk | Update URL or enabled flag |
+| DELETE | `/api/v1/endpoints/:id` | Clerk | Delete an endpoint (empty 204) |
+| POST | `/api/v1/endpoints/:id/rotate-secret` | Clerk | Rotate the signing secret |
+| GET | `/api/v1/endpoints/:id/subscriptions` | Clerk | List an endpoint's event subscriptions |
+| PUT | `/api/v1/endpoints/:id/subscriptions` | Clerk | Replace an endpoint's event subscriptions |
+| DELETE | `/api/v1/endpoints/:id/subscriptions/:subscription_id` | Clerk | Remove one subscription (empty 204) |
+| POST | `/api/v1/events` | Clerk | Publish an event (requires `Idempotency-Key`) |
+| GET | `/api/v1/events` | Clerk | List events (`page`, `limit`, `type` filter) |
+| GET | `/api/v1/events/:id` | Clerk | Fetch one event with delivery summaries |
+
+### Publishing an event
+
+```sh
+curl -X POST "$HOOKRELAY_BASE_URL/api/v1/events" \
+  -H "Authorization: Bearer $CLERK_JWT" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: order-123-created" \
+  -d '{"type":"order.created","data":{"order_id":"order_123","amount":1499}}'
+```
+
+The response is `202 Accepted`:
+
+```json
+{
+  "id": "9f0a...",
+  "type": "order.created",
+  "created_at": "2026-11-20T10:00:00Z",
+  "deliveries_created": 2
+}
+```
+
+Acceptance means the event and one `pending` delivery record per matching
+enabled endpoint were committed in one database transaction. It does not
+mean a webhook has been sent: Phase 02 does not dispatch or execute
+deliveries, so the records stay `pending` until the delivery engine lands.
+
+### Idempotency
+
+`Idempotency-Key` is required and must be 1 to 255 printable ASCII
+characters. It is scoped to the authenticated user, so two users can use
+the same key independently.
+
+- The same key with the same event type and logically equal payload
+  returns the original event with its original delivery count. JSON
+  whitespace and object key order are ignored.
+- The same key with a different type or payload returns `409 Conflict`
+  and leaves the original event untouched.
+- Uniqueness is enforced by a database index, so concurrent requests with
+  the same key create exactly one event.
+
+### Limits
+
+| Value | Limit |
+|---|---|
+| Event type | 255 characters, matching `^[A-Za-z0-9][A-Za-z0-9._:-]*$` |
+| Idempotency key | 255 printable ASCII characters |
+| Event payload | 256 KiB, must be a JSON object |
+| Event request body | 300 KiB |
+| Subscriptions per endpoint | 100 |
+
+### Subscriptions
+
+`PUT /api/v1/endpoints/:id/subscriptions` replaces the full subscription
+set for the endpoint, which makes retries predictable:
+
+```json
+{
+  "event_types": ["order.created", "order.updated"]
+}
+```
+
+Event types are trimmed, validated, deduplicated and sorted. An empty
+array removes every subscription. Removing a subscription never deletes
+historical events or delivery records, and disabled endpoints keep their
+subscriptions but receive no new delivery records.
+
+### Delivery records
+
+`GET /api/v1/events/:id` returns the event payload plus a summary of each
+delivery:
+
+```json
+{
+  "id": "9f0a...",
+  "type": "order.created",
+  "payload": {"order_id": "order_123"},
+  "idempotency_key": "order-123-created",
+  "created_at": "2026-11-20T10:00:00Z",
+  "deliveries": [
+    {
+      "id": "4c1b...",
+      "endpoint_id": "77de...",
+      "status": "pending",
+      "created_at": "2026-11-20T10:00:00Z"
+    }
+  ]
+}
+```
+
+Only `pending` is produced in this phase. Delivery attempts, retries,
+signing and replay arrive in later phases.
 
 ## Adding Your Own Resource
 

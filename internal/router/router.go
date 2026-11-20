@@ -51,5 +51,8 @@ func NewRouter(s *server.Server, h *handler.Handlers) *echo.Echo {
 	// register endpoint routes
 	registerEndpointRoutes(api, s, h)
 
+	// register event routes
+	registerEventRoutes(api, s, h)
+
 	return router
 }

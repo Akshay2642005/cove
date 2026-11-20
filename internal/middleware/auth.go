@@ -10,6 +10,7 @@ import (
 	"github.com/labstack/echo/v4"
 
 	"backend/internal/errs"
+	"backend/internal/lib/propagation"
 	"backend/internal/server"
 )
 
@@ -62,6 +63,18 @@ func (auth *AuthMiddleware) RequireAuth(next echo.HandlerFunc) echo.HandlerFunc 
 		c.Set("user_id", claims.Subject)
 		c.Set("user_role", claims.ActiveOrganizationRole)
 		c.Set("permissions", claims.ActiveOrganizationPermissions)
+
+		// The global context enhancer runs before this route-level middleware,
+		// so the authenticated user must be injected into the propagated
+		// request context here for service and repository layers to see it.
+		existing, _ := propagation.PropagatedValuesFrom(c.Request().Context())
+		values := propagation.PropagatedValues{}
+		if existing != nil {
+			values = *existing
+		}
+		values.UserID = claims.Subject
+		ctx := propagation.WithPropagatedValues(c.Request().Context(), &values)
+		c.SetRequest(c.Request().WithContext(ctx))
 
 		auth.server.Logger.Info().
 			Str("function", "RequireAuth").
