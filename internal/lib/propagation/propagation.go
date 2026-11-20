@@ -28,7 +28,7 @@ func PropagatedValuesFrom(ctx context.Context) (*PropagatedValues, bool) {
 
 // RequestIDFrom extracts the request ID from the context.
 func RequestIDFrom(ctx context.Context) string {
-	if v, ok := PropagatedValuesFrom(ctx); ok {
+	if v, ok := PropagatedValuesFrom(ctx); ok && v != nil {
 		return v.RequestID
 	}
 	return ""
@@ -36,7 +36,7 @@ func RequestIDFrom(ctx context.Context) string {
 
 // UserIDFrom extracts the user ID from the context.
 func UserIDFrom(ctx context.Context) string {
-	if v, ok := PropagatedValuesFrom(ctx); ok {
+	if v, ok := PropagatedValuesFrom(ctx); ok && v != nil {
 		return v.UserID
 	}
 	return ""
@@ -44,7 +44,7 @@ func UserIDFrom(ctx context.Context) string {
 
 // TraceIDFrom extracts the trace ID from the context.
 func TraceIDFrom(ctx context.Context) string {
-	if v, ok := PropagatedValuesFrom(ctx); ok {
+	if v, ok := PropagatedValuesFrom(ctx); ok && v != nil {
 		return v.TraceID
 	}
 	return ""
@@ -52,7 +52,7 @@ func TraceIDFrom(ctx context.Context) string {
 
 // SpanIDFrom extracts the span ID from the context.
 func SpanIDFrom(ctx context.Context) string {
-	if v, ok := PropagatedValuesFrom(ctx); ok {
+	if v, ok := PropagatedValuesFrom(ctx); ok && v != nil {
 		return v.SpanID
 	}
 	return ""
