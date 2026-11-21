@@ -36,7 +36,7 @@ func TestEventRepositoryCreateWithDeliveriesSelectsEnabledSubscribedEndpoints(t 
 	seedEndpoint(t, store.Repos, userID, true)
 
 	payload := []byte(`{"order_id":"order_123","amount":1499,"note":"Zürich \"quoted\"","ok":true}`)
-	event := newEvent(userID, eventType, "event-select-1", time.Now().UTC())
+	event := newEvent(seedProject(t, store.Repos, userID), eventType, "event-select-1", time.Now().UTC())
 	event.Payload = payload
 	event.RequestHash = "sha256:select-1"
 
@@ -47,7 +47,7 @@ func TestEventRepositoryCreateWithDeliveriesSelectsEnabledSubscribedEndpoints(t 
 	stored, err := store.Repos.Event.GetByID(ctx, event.ID)
 	require.NoError(t, err)
 	assert.Equal(t, event.ID, stored.ID)
-	assert.Equal(t, userID, stored.UserID)
+	assert.Equal(t, seedProject(t, store.Repos, userID), stored.ProjectID)
 	assert.Equal(t, eventType, stored.EventType)
 	assert.JSONEq(t, string(payload), string(stored.Payload))
 	require.NotNil(t, stored.IdempotencyKey)
@@ -70,7 +70,7 @@ func TestEventRepositoryCreateWithDeliveriesWithoutMatches(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
 
-	event := newEvent("user_event_no_match", "order.created", "event-no-match-1", time.Now().UTC())
+	event := newEvent(seedProject(t, store.Repos, "user_event_no_match"), "order.created", "event-no-match-1", time.Now().UTC())
 
 	created, err := store.Repos.Event.CreateWithDeliveries(ctx, event)
 	require.NoError(t, err)
@@ -102,7 +102,7 @@ func TestEventRepositoryCreateWithDeliveriesCreatesOnePerEndpoint(t *testing.T) 
 	seedSubscription(t, store.Repos, first.ID, eventType)
 	seedSubscription(t, store.Repos, second.ID, eventType)
 
-	event := newEvent(userID, eventType, "event-multi-1", time.Now().UTC())
+	event := newEvent(seedProject(t, store.Repos, userID), eventType, "event-multi-1", time.Now().UTC())
 	created, err := store.Repos.Event.CreateWithDeliveries(ctx, event)
 	require.NoError(t, err)
 	assert.Equal(t, 2, created)
@@ -134,14 +134,14 @@ func TestEventRepositoryCreateWithDeliveriesRollsBackOnEventInsertFailure(t *tes
 
 	// The same user and idempotency key collide on the unique index before any
 	// delivery row is written.
-	colliding := newEvent(userID, eventType, "duplicate-key", time.Now().UTC())
+	colliding := newEvent(seedProject(t, store.Repos, userID), eventType, "duplicate-key", time.Now().UTC())
 	colliding.Payload = []byte(`{"collision":true}`)
 
 	created, err := store.Repos.Event.CreateWithDeliveries(ctx, colliding)
 	require.Error(t, err)
 	assert.Equal(t, 0, created)
 
-	events, total, err := store.Repos.Event.ListByUser(ctx, userID, "", 100, 0)
+	events, total, err := store.Repos.Event.ListByProject(ctx, seedProject(t, store.Repos, userID), "", 100, 0)
 	require.NoError(t, err)
 	assert.Equal(t, 1, total)
 	require.Len(t, events, 1)
@@ -158,17 +158,17 @@ func TestEventRepositoryGetByUserAndIdempotencyKey(t *testing.T) {
 
 	event := seedEvent(t, store.Repos, "user_event_idem", "idem-key-1")
 
-	got, err := store.Repos.Event.GetByUserAndIdempotencyKey(ctx, "user_event_idem", "idem-key-1")
+	got, err := store.Repos.Event.GetByProjectAndIdempotencyKey(ctx, seedProject(t, store.Repos, "user_event_idem"), "idem-key-1")
 	require.NoError(t, err)
 	require.NotNil(t, got)
 	assert.Equal(t, event.ID, got.ID)
 	assert.Equal(t, "order.created", got.EventType)
 
-	_, err = store.Repos.Event.GetByUserAndIdempotencyKey(ctx, "user_event_idem_other", "idem-key-1")
+	_, err = store.Repos.Event.GetByProjectAndIdempotencyKey(ctx, seedProject(t, store.Repos, "user_event_idem_other"), "idem-key-1")
 	require.Error(t, err)
 	require.ErrorIs(t, err, repository.ErrEventNotFound)
 
-	_, err = store.Repos.Event.GetByUserAndIdempotencyKey(ctx, "user_event_idem", "missing-key")
+	_, err = store.Repos.Event.GetByProjectAndIdempotencyKey(ctx, seedProject(t, store.Repos, "user_event_idem"), "missing-key")
 	require.Error(t, err)
 	require.ErrorIs(t, err, repository.ErrEventNotFound)
 }
@@ -180,12 +180,12 @@ func TestEventRepositoryListFiltersPaginatesAndOrders(t *testing.T) {
 	userID := "user_event_list"
 	base := time.Now().UTC().Add(-time.Hour)
 
-	oldest := seedEventAt(t, store.Repos, userID, "order.created", "list-1", base)
-	middle := seedEventAt(t, store.Repos, userID, "order.updated", "list-2", base.Add(time.Second))
-	newest := seedEventAt(t, store.Repos, userID, "order.created", "list-3", base.Add(2*time.Second))
-	seedEventAt(t, store.Repos, userID+"_other", "order.created", "list-other", base.Add(3*time.Second))
+	oldest := seedEventAt(t, store.Repos, seedProject(t, store.Repos, userID), "order.created", "list-1", base)
+	middle := seedEventAt(t, store.Repos, seedProject(t, store.Repos, userID), "order.updated", "list-2", base.Add(time.Second))
+	newest := seedEventAt(t, store.Repos, seedProject(t, store.Repos, userID), "order.created", "list-3", base.Add(2*time.Second))
+	seedEventAt(t, store.Repos, seedProject(t, store.Repos, userID+"_other"), "order.created", "list-other", base.Add(3*time.Second))
 
-	page1, total, err := store.Repos.Event.ListByUser(ctx, userID, "", 2, 0)
+	page1, total, err := store.Repos.Event.ListByProject(ctx, seedProject(t, store.Repos, userID), "", 2, 0)
 	require.NoError(t, err)
 	assert.Equal(t, 3, total)
 	require.Len(t, page1, 2)
@@ -193,13 +193,13 @@ func TestEventRepositoryListFiltersPaginatesAndOrders(t *testing.T) {
 	assert.Equal(t, middle.ID, page1[1].ID)
 	assert.Nil(t, page1[0].Payload, "listings must not load the payload")
 
-	page2, total, err := store.Repos.Event.ListByUser(ctx, userID, "", 2, 2)
+	page2, total, err := store.Repos.Event.ListByProject(ctx, seedProject(t, store.Repos, userID), "", 2, 2)
 	require.NoError(t, err)
 	assert.Equal(t, 3, total)
 	require.Len(t, page2, 1)
 	assert.Equal(t, oldest.ID, page2[0].ID)
 
-	filtered, total, err := store.Repos.Event.ListByUser(ctx, userID, "order.created", 10, 0)
+	filtered, total, err := store.Repos.Event.ListByProject(ctx, seedProject(t, store.Repos, userID), "order.created", 10, 0)
 	require.NoError(t, err)
 	assert.Equal(t, 2, total)
 	require.Len(t, filtered, 2)
@@ -207,14 +207,14 @@ func TestEventRepositoryListFiltersPaginatesAndOrders(t *testing.T) {
 	assert.Equal(t, oldest.ID, filtered[1].ID)
 	for _, event := range filtered {
 		assert.Equal(t, "order.created", event.EventType)
-		assert.Equal(t, userID, event.UserID)
+		assert.Equal(t, seedProject(t, store.Repos, userID), event.ProjectID)
 	}
 }
 
 func TestEventRepositoryListReturnsEmptySlice(t *testing.T) {
 	store := newTestStore(t)
 
-	events, total, err := store.Repos.Event.ListByUser(context.Background(), "user_without_events", "", 10, 0)
+	events, total, err := store.Repos.Event.ListByProject(context.Background(), seedProject(t, store.Repos, "user_without_events"), "", 10, 0)
 	require.NoError(t, err)
 	assert.Equal(t, 0, total)
 	assert.NotNil(t, events)

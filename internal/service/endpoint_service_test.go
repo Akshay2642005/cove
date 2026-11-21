@@ -22,7 +22,7 @@ func TestCreateEndpointEncryptsSecretAndDefaultsEnabled(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, endpoint)
 
-	assert.Equal(t, "user_1", endpoint.UserID, "owner must come from the authenticated context")
+	assert.Equal(t, env.projectID, endpoint.ProjectID, "owner must come from the authenticated context")
 	assert.Equal(t, testEndpointURL, endpoint.URL)
 	assert.True(t, endpoint.Enabled, "enabled defaults to true")
 	assert.NotEqual(t, uuid.Nil, endpoint.ID)
@@ -135,17 +135,17 @@ func TestGetEndpointRejectsOtherUser(t *testing.T) {
 	endpoint, _, err := env.endpoints.Create(env.ctx, model.CreateEndpointRequest{URL: testEndpointURL})
 	require.NoError(t, err)
 
-	_, err = env.endpoints.GetByID(userContext("user_2"), endpoint.ID)
-	assertStatus(t, err, http.StatusForbidden)
+	_, err = env.endpoints.GetByID(projectContext("user_2", uuid.New().String()), endpoint.ID)
+	assertStatus(t, err, http.StatusNotFound)
 
 	otherUsers := createEndpoint(t, env, "user_2", true)
 	_, err = env.endpoints.GetByID(env.ctx, otherUsers.ID)
-	assertStatus(t, err, http.StatusForbidden)
+	assertStatus(t, err, http.StatusNotFound)
 
 	found, err := env.endpoints.GetByID(env.ctx, endpoint.ID)
 	require.NoError(t, err)
 	assert.Equal(t, endpoint.ID, found.ID)
-	assert.Equal(t, "user_1", found.UserID)
+	assert.Equal(t, env.projectID, found.ProjectID)
 }
 
 func TestGetEndpointNotFound(t *testing.T) {
@@ -186,10 +186,10 @@ func TestUpdateEndpointValidatesURLAndOwnership(t *testing.T) {
 	assert.Equal(t, updatedURL, unchanged.URL, "a rejected update must not change the stored url")
 	assert.False(t, unchanged.Enabled, "a rejected update must not change the stored enabled flag")
 
-	_, err = env.endpoints.Update(userContext("user_2"), endpoint.ID, model.UpdateEndpointRequest{
+	_, err = env.endpoints.Update(projectContext("user_2", uuid.New().String()), endpoint.ID, model.UpdateEndpointRequest{
 		URL: "https://93.184.216.36/webhook",
 	})
-	assertStatus(t, err, http.StatusForbidden)
+	assertStatus(t, err, http.StatusNotFound)
 
 	_, err = env.endpoints.Update(env.ctx, uuid.New(), model.UpdateEndpointRequest{
 		URL: "https://93.184.216.36/webhook",
@@ -203,8 +203,8 @@ func TestDeleteEndpointOwnership(t *testing.T) {
 	endpoint, _, err := env.endpoints.Create(env.ctx, model.CreateEndpointRequest{URL: testEndpointURL})
 	require.NoError(t, err)
 
-	err = env.endpoints.Delete(userContext("user_2"), endpoint.ID)
-	assertStatus(t, err, http.StatusForbidden)
+	err = env.endpoints.Delete(projectContext("user_2", uuid.New().String()), endpoint.ID)
+	assertStatus(t, err, http.StatusNotFound)
 
 	stillThere, err := env.endpoints.GetByID(env.ctx, endpoint.ID)
 	require.NoError(t, err)
@@ -248,8 +248,8 @@ func TestRotateSecretChangesSecret(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, originalSecret, oldPlaintext)
 
-	_, err = env.endpoints.RotateSecret(userContext("user_2"), endpoint.ID)
-	assertStatus(t, err, http.StatusForbidden)
+	_, err = env.endpoints.RotateSecret(projectContext("user_2", uuid.New().String()), endpoint.ID)
+	assertStatus(t, err, http.StatusNotFound)
 
 	stillRotated, err := env.repos.Endpoint.GetByID(context.Background(), endpoint.ID)
 	require.NoError(t, err)

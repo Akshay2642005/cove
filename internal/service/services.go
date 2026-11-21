@@ -8,6 +8,9 @@ import (
 
 type Services struct {
 	Auth         *AuthService
+	User         *UserService
+	Project      *ProjectService
+	APIKey       *APIKeyService
 	Job          *job.JobService
 	Endpoint     *EndpointService
 	Event        *EventService
@@ -16,12 +19,24 @@ type Services struct {
 
 func NewServices(s *server.Server, repos *repository.Repositories) (*Services, error) {
 	endpointService := NewEndpointService(repos.Endpoint, s.Config.Auth.EncryptionKey)
+	userService := NewUserService(repos.User)
+	projectService := NewProjectService(repos.Project)
+	apiKeyService := NewAPIKeyService(repos.APIKey, repos.Project)
 
-	return &Services{
+	services := &Services{
 		Job:          s.Job,
 		Auth:         NewAuthService(s),
+		User:         userService,
+		Project:      projectService,
+		APIKey:       apiKeyService,
 		Endpoint:     endpointService,
 		Event:        NewEventService(repos.Event, repos.Delivery),
 		Subscription: NewSubscriptionService(repos.Subscription, endpointService),
-	}, nil
+	}
+
+	// Expose the services on the server so middleware can resolve them without
+	// changing the router or handler signatures.
+	s.Services = services
+
+	return services, nil
 }

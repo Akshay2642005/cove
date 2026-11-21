@@ -27,7 +27,7 @@ func NewEventRepository(pool *pgxpool.Pool) *EventRepository {
 	return &EventRepository{pool: pool}
 }
 
-const eventColumns = "id, user_id, event_type, payload, idempotency_key, request_hash, created_at"
+const eventColumns = "id, project_id, event_type, payload, idempotency_key, request_hash, created_at"
 
 // GetByID retrieves an event by its identifier.
 func (r *EventRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.Event, error) {
@@ -36,7 +36,7 @@ func (r *EventRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.Eve
 		`SELECT `+eventColumns+` FROM events WHERE id = $1`, id,
 	).Scan(
 		&event.ID,
-		&event.UserID,
+		&event.ProjectID,
 		&event.EventType,
 		&event.Payload,
 		&event.IdempotencyKey,
@@ -52,15 +52,15 @@ func (r *EventRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.Eve
 	return &event, nil
 }
 
-// GetByUserAndIdempotencyKey retrieves an event by its project-scoped idempotency key.
-func (r *EventRepository) GetByUserAndIdempotencyKey(ctx context.Context, userID, key string) (*model.Event, error) {
+// GetByProjectAndIdempotencyKey retrieves an event by its project scoped idempotency key.
+func (r *EventRepository) GetByProjectAndIdempotencyKey(ctx context.Context, projectID uuid.UUID, key string) (*model.Event, error) {
 	var event model.Event
 	err := r.pool.QueryRow(ctx,
-		`SELECT `+eventColumns+` FROM events WHERE user_id = $1 AND idempotency_key = $2`,
-		userID, key,
+		`SELECT `+eventColumns+` FROM events WHERE project_id = $1 AND idempotency_key = $2`,
+		projectID, key,
 	).Scan(
 		&event.ID,
-		&event.UserID,
+		&event.ProjectID,
 		&event.EventType,
 		&event.Payload,
 		&event.IdempotencyKey,
@@ -76,18 +76,18 @@ func (r *EventRepository) GetByUserAndIdempotencyKey(ctx context.Context, userID
 	return &event, nil
 }
 
-// ListByUser returns a page of the user's events and the total count.
+// ListByProject returns a page of the project's events and the total count.
 // Payloads are intentionally omitted from listings.
-func (r *EventRepository) ListByUser(ctx context.Context, userID, eventType string, limit, offset int) ([]model.Event, int, error) {
+func (r *EventRepository) ListByProject(ctx context.Context, projectID uuid.UUID, eventType string, limit, offset int) ([]model.Event, int, error) {
 	var total int
 	var countErr error
 	if eventType == "" {
 		countErr = r.pool.QueryRow(ctx,
-			`SELECT COUNT(*) FROM events WHERE user_id = $1`, userID,
+			`SELECT COUNT(*) FROM events WHERE project_id = $1`, projectID,
 		).Scan(&total)
 	} else {
 		countErr = r.pool.QueryRow(ctx,
-			`SELECT COUNT(*) FROM events WHERE user_id = $1 AND event_type = $2`, userID, eventType,
+			`SELECT COUNT(*) FROM events WHERE project_id = $1 AND event_type = $2`, projectID, eventType,
 		).Scan(&total)
 	}
 	if countErr != nil {
@@ -98,17 +98,17 @@ func (r *EventRepository) ListByUser(ctx context.Context, userID, eventType stri
 	var err error
 	if eventType == "" {
 		rows, err = r.pool.Query(ctx,
-			`SELECT id, user_id, event_type, idempotency_key, request_hash, created_at
-			 FROM events WHERE user_id = $1
+			`SELECT id, project_id, event_type, idempotency_key, request_hash, created_at
+			 FROM events WHERE project_id = $1
 			 ORDER BY created_at DESC, id DESC
-			 LIMIT $2 OFFSET $3`, userID, limit, offset,
+			 LIMIT $2 OFFSET $3`, projectID, limit, offset,
 		)
 	} else {
 		rows, err = r.pool.Query(ctx,
-			`SELECT id, user_id, event_type, idempotency_key, request_hash, created_at
-			 FROM events WHERE user_id = $1 AND event_type = $2
+			`SELECT id, project_id, event_type, idempotency_key, request_hash, created_at
+			 FROM events WHERE project_id = $1 AND event_type = $2
 			 ORDER BY created_at DESC, id DESC
-			 LIMIT $3 OFFSET $4`, userID, eventType, limit, offset,
+			 LIMIT $3 OFFSET $4`, projectID, eventType, limit, offset,
 		)
 	}
 	if err != nil {
@@ -121,7 +121,7 @@ func (r *EventRepository) ListByUser(ctx context.Context, userID, eventType stri
 		var event model.Event
 		if scanErr := rows.Scan(
 			&event.ID,
-			&event.UserID,
+			&event.ProjectID,
 			&event.EventType,
 			&event.IdempotencyKey,
 			&event.RequestHash,
@@ -145,10 +145,10 @@ func (r *EventRepository) CreateWithDeliveries(ctx context.Context, event *model
 
 	err := database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx,
-			`INSERT INTO events (id, user_id, event_type, payload, idempotency_key, request_hash, created_at)
+			`INSERT INTO events (id, project_id, event_type, payload, idempotency_key, request_hash, created_at)
 			 VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7)`,
 			event.ID,
-			event.UserID,
+			event.ProjectID,
 			event.EventType,
 			string(event.Payload),
 			event.IdempotencyKey,
@@ -163,9 +163,9 @@ func (r *EventRepository) CreateWithDeliveries(ctx context.Context, event *model
 			`SELECT DISTINCT e.id
 			 FROM endpoints e
 			 JOIN endpoint_subscriptions s ON s.endpoint_id = e.id
-			 WHERE e.user_id = $1 AND e.enabled = TRUE AND s.event_type = $2
+			 WHERE e.project_id = $1 AND e.enabled = TRUE AND s.event_type = $2
 			 ORDER BY e.id`,
-			event.UserID, event.EventType,
+			event.ProjectID, event.EventType,
 		)
 		if err != nil {
 			return fmt.Errorf("select subscribed endpoints: %w", err)

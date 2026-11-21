@@ -9,8 +9,12 @@ import (
 )
 
 func registerEndpointRoutes(api *echo.Group, s *server.Server, h *handler.Handlers) {
+	auth := middleware.NewAuthMiddleware(s)
+	project := middleware.NewProjectMiddleware(s)
+
 	endpoints := api.Group("/endpoints")
-	endpoints.Use(middleware.NewAuthMiddleware(s).RequireAuth)
+	endpoints.Use(auth.RequireAuth)
+	endpoints.Use(project.RequireProject)
 	endpoints.GET("", h.Endpoint.List)
 	endpoints.GET("/:id", h.Endpoint.GetByID)
 	endpoints.POST("", h.Endpoint.Create)

@@ -36,17 +36,21 @@ func NewEndpointService(repo *repository.EndpointRepository, encryptionKeys ...s
 	}
 }
 
-func (s *EndpointService) currentUserID(ctx context.Context) (string, error) {
-	userID := propagation.UserIDFrom(ctx)
-	if userID == "" {
-		return "", errs.NewUnauthorizedError("User must be authenticated", false)
+func (s *EndpointService) currentProjectID(ctx context.Context) (uuid.UUID, error) {
+	projectIDStr := propagation.ProjectIDFrom(ctx)
+	if projectIDStr == "" {
+		return uuid.Nil, errs.NewUnauthorizedError("Project must be selected", false)
 	}
-	return userID, nil
+	projectID, err := uuid.Parse(projectIDStr)
+	if err != nil {
+		return uuid.Nil, errs.NewBadRequestError("invalid project id", false, nil, nil, nil)
+	}
+	return projectID, nil
 }
 
 // Create creates a new endpoint.
 func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRequest) (*model.Endpoint, string, error) {
-	userID, err := s.currentUserID(ctx)
+	projectID, err := s.currentProjectID(ctx)
 	if err != nil {
 		return nil, "", err
 	}
@@ -76,7 +80,7 @@ func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRe
 			BaseWithCreatedAt: model.BaseWithCreatedAt{CreatedAt: now},
 			BaseWithUpdatedAt: model.BaseWithUpdatedAt{UpdatedAt: now},
 		},
-		UserID:          userID,
+		ProjectID:       projectID,
 		URL:             req.URL,
 		SecretEncrypted: encrypted,
 		Enabled:         enabled,
@@ -100,19 +104,19 @@ func (s *EndpointService) GetByID(ctx context.Context, id uuid.UUID) (*model.End
 	if endpoint == nil {
 		return nil, errs.ProblemNotFound("Endpoint")
 	}
-	userID, err := s.currentUserID(ctx)
+	projectID, err := s.currentProjectID(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if endpoint.UserID != userID {
-		return nil, errs.NewForbiddenError("you do not have permission to access this endpoint", false)
+	if endpoint.ProjectID != projectID {
+		return nil, errs.ProblemNotFound("Endpoint")
 	}
 	return endpoint, nil
 }
 
 // List returns a paginated list of endpoints owned by the caller.
 func (s *EndpointService) List(ctx context.Context, req model.ListEndpointsRequest) ([]model.Endpoint, int, error) {
-	userID, err := s.currentUserID(ctx)
+	projectID, err := s.currentProjectID(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -130,7 +134,7 @@ func (s *EndpointService) List(ctx context.Context, req model.ListEndpointsReque
 	}
 	offset := (page - 1) * limit
 
-	return s.repo.ListByUser(ctx, userID, limit, offset)
+	return s.repo.ListByProject(ctx, projectID, limit, offset)
 }
 
 // Update modifies an endpoint.

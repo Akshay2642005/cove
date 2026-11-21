@@ -10,6 +10,8 @@ type Handlers struct {
 	Endpoint     *EndpointHandler
 	Event        *EventHandler
 	Subscription *SubscriptionHandler
+	Project      *ProjectHandler
+	APIKey       *APIKeyHandler
 }
 
 func NewHandlers(s *server.Server, services *service.Services) *Handlers {
@@ -18,5 +20,7 @@ func NewHandlers(s *server.Server, services *service.Services) *Handlers {
 		Endpoint:     NewEndpointHandler(s, services.Endpoint),
 		Event:        NewEventHandler(s, services.Event),
 		Subscription: NewSubscriptionHandler(s, services.Subscription),
+		Project:      NewProjectHandler(s, services.Project),
+		APIKey:       NewAPIKeyHandler(s, services.APIKey),
 	}
 }

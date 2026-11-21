@@ -19,7 +19,6 @@ type Middlewares struct {
 func NewMiddlewares(s *server.Server) *Middlewares {
 	return &Middlewares{
 		Global:          NewGlobalMiddlewares(s),
-		Auth:            NewAuthMiddleware(s),
 		ContextEnhancer: NewContextEnhancer(s),
 		Tracing:         NewTracingMiddleware(s),
 		RateLimit:       NewRateLimitMiddleware(s),

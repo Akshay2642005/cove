@@ -31,12 +31,16 @@ func NewEventService(repo *repository.EventRepository, deliveryRepo *repository.
 	return &EventService{repo: repo, deliveryRepo: deliveryRepo}
 }
 
-func authenticatedUserID(ctx context.Context) (string, error) {
-	userID := propagation.UserIDFrom(ctx)
-	if userID == "" {
-		return "", errs.NewUnauthorizedError("User must be authenticated", false)
+func authenticatedProjectID(ctx context.Context) (uuid.UUID, error) {
+	projectIDStr := propagation.ProjectIDFrom(ctx)
+	if projectIDStr == "" {
+		return uuid.Nil, errs.NewUnauthorizedError("Project must be selected", false)
 	}
-	return userID, nil
+	projectID, err := uuid.Parse(projectIDStr)
+	if err != nil {
+		return uuid.Nil, errs.NewBadRequestError("invalid project id", false, nil, nil, nil)
+	}
+	return projectID, nil
 }
 
 func validationProblem(err error) error {
@@ -53,7 +57,7 @@ func validationProblem(err error) error {
 
 // Ingest persists an event and its pending delivery records idempotently.
 func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req model.CreateEventRequest) (*model.CreateEventResponse, error) {
-	userID, err := authenticatedUserID(ctx)
+	projectID, err := authenticatedProjectID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +77,7 @@ func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req mo
 	}
 	requestHash := eventRequestHash(req.Type, canonicalPayload)
 
-	existing, getErr := s.repo.GetByUserAndIdempotencyKey(ctx, userID, key)
+	existing, getErr := s.repo.GetByProjectAndIdempotencyKey(ctx, projectID, key)
 	switch {
 	case getErr == nil:
 		return s.existingEventResponse(ctx, existing, requestHash)
@@ -83,7 +87,7 @@ func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req mo
 
 	event := &model.Event{
 		ID:             uuid.New(),
-		UserID:         userID,
+		ProjectID:      projectID,
 		EventType:      req.Type,
 		Payload:        canonicalPayload,
 		IdempotencyKey: &key,
@@ -97,7 +101,7 @@ func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req mo
 		// between our lookup and insert. Resolve the committed event instead
 		// of surfacing the database error.
 		if isUniqueViolation(createErr) {
-			committed, fetchErr := s.repo.GetByUserAndIdempotencyKey(ctx, userID, key)
+			committed, fetchErr := s.repo.GetByProjectAndIdempotencyKey(ctx, projectID, key)
 			if fetchErr == nil {
 				return s.existingEventResponse(ctx, committed, requestHash)
 			}
@@ -107,6 +111,7 @@ func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req mo
 
 	return &model.CreateEventResponse{
 		ID:                event.ID,
+		ProjectID:         event.ProjectID,
 		Type:              event.EventType,
 		CreatedAt:         event.CreatedAt,
 		DeliveriesCreated: deliveriesCreated,
@@ -115,7 +120,7 @@ func (s *EventService) Ingest(ctx context.Context, idempotencyKey string, req mo
 
 // List returns a page of the caller's events and the total count.
 func (s *EventService) List(ctx context.Context, req model.ListEventsRequest) ([]model.Event, int, error) {
-	userID, err := authenticatedUserID(ctx)
+	projectID, err := authenticatedProjectID(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -136,12 +141,12 @@ func (s *EventService) List(ctx context.Context, req model.ListEventsRequest) ([
 	}
 	offset := (page - 1) * limit
 
-	return s.repo.ListByUser(ctx, userID, req.Type, limit, offset)
+	return s.repo.ListByProject(ctx, projectID, req.Type, limit, offset)
 }
 
 // GetByID returns an event with its delivery summaries, enforcing ownership.
 func (s *EventService) GetByID(ctx context.Context, id uuid.UUID) (*model.EventDetailResponse, error) {
-	userID, err := authenticatedUserID(ctx)
+	projectID, err := authenticatedProjectID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -153,8 +158,8 @@ func (s *EventService) GetByID(ctx context.Context, id uuid.UUID) (*model.EventD
 		}
 		return nil, err
 	}
-	if event.UserID != userID {
-		return nil, errs.NewForbiddenError("you do not have permission to access this event", false)
+	if event.ProjectID != projectID {
+		return nil, errs.ProblemNotFound("Event")
 	}
 
 	deliveries, err := s.deliveryRepo.ListByEventID(ctx, event.ID)
@@ -182,6 +187,7 @@ func (s *EventService) existingEventResponse(ctx context.Context, event *model.E
 
 	return &model.CreateEventResponse{
 		ID:                event.ID,
+		ProjectID:         event.ProjectID,
 		Type:              event.EventType,
 		CreatedAt:         event.CreatedAt,
 		DeliveriesCreated: deliveriesCreated,

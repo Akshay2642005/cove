@@ -11,13 +11,13 @@ import (
 // defensively so direct callers (jobs, future code) can't dump the table.
 const MaxListLimit = 100
 
-// Endpoint represents a webhook destination owned by a user.
+// Endpoint represents a webhook destination owned by a project.
 type Endpoint struct {
 	Base
-	UserID          string `json:"user_id" db:"user_id"`
-	URL             string `json:"url" db:"url"`
-	SecretEncrypted []byte `json:"-" db:"secret_encrypted"`
-	Enabled         bool   `json:"enabled" db:"enabled"`
+	ProjectID       uuid.UUID `json:"project_id" db:"project_id"`
+	URL             string    `json:"url" db:"url"`
+	SecretEncrypted []byte    `json:"-" db:"secret_encrypted"`
+	Enabled         bool      `json:"enabled" db:"enabled"`
 }
 
 // CreateEndpointRequest is the request body for creating an endpoint.
@@ -60,6 +60,7 @@ func (r EmptyRequest) Validate() error {
 // EndpointResponse is the response body for an endpoint (never includes secret).
 type EndpointResponse struct {
 	ID        uuid.UUID `json:"id"`
+	ProjectID uuid.UUID `json:"project_id"`
 	URL       string    `json:"url"`
 	Enabled   bool      `json:"enabled"`
 	CreatedAt time.Time `json:"created_at"`
@@ -69,6 +70,7 @@ type EndpointResponse struct {
 func EndpointFromModel(e *Endpoint) EndpointResponse {
 	return EndpointResponse{
 		ID:        e.ID,
+		ProjectID: e.ProjectID,
 		URL:       e.URL,
 		Enabled:   e.Enabled,
 		CreatedAt: e.CreatedAt,

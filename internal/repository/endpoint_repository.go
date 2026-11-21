@@ -28,11 +28,11 @@ func NewEndpointRepository(pool *pgxpool.Pool) *EndpointRepository {
 // Create inserts a new endpoint and returns nil on success.
 func (r *EndpointRepository) Create(ctx context.Context, endpoint *model.Endpoint) error {
 	query := `
-		INSERT INTO endpoints (id, user_id, url, secret_encrypted, enabled, created_at, updated_at)
+		INSERT INTO endpoints (id, project_id, url, secret_encrypted, enabled, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`
 
 	_, err := r.pool.Exec(ctx, query,
-		endpoint.ID, endpoint.UserID, endpoint.URL, endpoint.SecretEncrypted,
+		endpoint.ID, endpoint.ProjectID, endpoint.URL, endpoint.SecretEncrypted,
 		endpoint.Enabled, endpoint.CreatedAt, endpoint.UpdatedAt,
 	)
 	if err != nil {
@@ -44,12 +44,12 @@ func (r *EndpointRepository) Create(ctx context.Context, endpoint *model.Endpoin
 // GetByID retrieves an endpoint by its UUID.
 func (r *EndpointRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.Endpoint, error) {
 	query := `
-		SELECT id, user_id, url, secret_encrypted, enabled, created_at, updated_at
+		SELECT id, project_id, url, secret_encrypted, enabled, created_at, updated_at
 		FROM endpoints WHERE id = $1`
 
 	endpoint := &model.Endpoint{}
 	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&endpoint.ID, &endpoint.UserID, &endpoint.URL, &endpoint.SecretEncrypted,
+		&endpoint.ID, &endpoint.ProjectID, &endpoint.URL, &endpoint.SecretEncrypted,
 		&endpoint.Enabled, &endpoint.CreatedAt, &endpoint.UpdatedAt,
 	)
 	if err != nil {
@@ -61,22 +61,22 @@ func (r *EndpointRepository) GetByID(ctx context.Context, id uuid.UUID) (*model.
 	return endpoint, nil
 }
 
-// ListByUser returns a paginated list of endpoints owned by the given user.
-func (r *EndpointRepository) ListByUser(ctx context.Context, userID string, limit, offset int) ([]model.Endpoint, int, error) {
-	countQuery := "SELECT COUNT(*) FROM endpoints WHERE user_id = $1"
+// ListByProject returns a paginated list of endpoints owned by the given project.
+func (r *EndpointRepository) ListByProject(ctx context.Context, projectID uuid.UUID, limit, offset int) ([]model.Endpoint, int, error) {
+	countQuery := "SELECT COUNT(*) FROM endpoints WHERE project_id = $1"
 	var total int
-	if err := r.pool.QueryRow(ctx, countQuery, userID).Scan(&total); err != nil {
+	if err := r.pool.QueryRow(ctx, countQuery, projectID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count endpoints: %w", err)
 	}
 
 	dataQuery := `
-		SELECT id, user_id, url, secret_encrypted, enabled, created_at, updated_at
+		SELECT id, project_id, url, secret_encrypted, enabled, created_at, updated_at
 		FROM endpoints
-		WHERE user_id = $1
+		WHERE project_id = $1
 		ORDER BY created_at DESC
 		LIMIT $2 OFFSET $3`
 
-	rows, err := r.pool.Query(ctx, dataQuery, userID, limit, offset)
+	rows, err := r.pool.Query(ctx, dataQuery, projectID, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list endpoints: %w", err)
 	}
@@ -86,7 +86,7 @@ func (r *EndpointRepository) ListByUser(ctx context.Context, userID string, limi
 	for rows.Next() {
 		var e model.Endpoint
 		if scanErr := rows.Scan(
-			&e.ID, &e.UserID, &e.URL, &e.SecretEncrypted,
+			&e.ID, &e.ProjectID, &e.URL, &e.SecretEncrypted,
 			&e.Enabled, &e.CreatedAt, &e.UpdatedAt,
 		); scanErr != nil {
 			return nil, 0, fmt.Errorf("scan endpoint: %w", scanErr)

@@ -20,6 +20,7 @@ type Server struct {
 	Logger     *zerolog.Logger
 	DB         *database.Database
 	Cache      *cache.Cache
+	Services   any
 	httpServer *http.Server
 	Job        *job.JobService
 }

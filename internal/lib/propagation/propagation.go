@@ -11,6 +11,7 @@ type propagationKey struct{}
 type PropagatedValues struct {
 	RequestID string
 	UserID    string
+	ProjectID string
 	TraceID   string
 	SpanID    string
 }
@@ -38,6 +39,14 @@ func RequestIDFrom(ctx context.Context) string {
 func UserIDFrom(ctx context.Context) string {
 	if v, ok := PropagatedValuesFrom(ctx); ok && v != nil {
 		return v.UserID
+	}
+	return ""
+}
+
+// ProjectIDFrom extracts the project ID from the context.
+func ProjectIDFrom(ctx context.Context) string {
+	if v, ok := PropagatedValuesFrom(ctx); ok && v != nil {
+		return v.ProjectID
 	}
 	return ""
 }

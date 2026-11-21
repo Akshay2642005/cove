@@ -12,7 +12,7 @@ import (
 func TestEndpointFromModelExcludesSecret(t *testing.T) {
 	endpoint := &Endpoint{
 		Base:            Base{BaseWithId: BaseWithId{ID: uuid.New()}},
-		UserID:          "user_1",
+		ProjectID:       uuid.New(),
 		URL:             "https://example.com/webhook",
 		SecretEncrypted: []byte("secret-bytes"),
 		Enabled:         true,

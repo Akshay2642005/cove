@@ -1,6 +1,7 @@
 package handler_test
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -27,6 +28,10 @@ import (
 // handlerEnv wires the real repositories, services, handlers and an Echo
 // instance over a single test database. It skips cleanly when Docker is not
 // available because testutil.SetupTest does.
+var currentHandlerEnv *handlerEnv
+var handlerProjects = map[string]uuid.UUID{}
+var handlerUsers = map[string]string{}
+
 type handlerEnv struct {
 	server *server.Server
 	repos  *repository.Repositories
@@ -45,13 +50,51 @@ func setupHandlerEnv(t *testing.T) *handlerEnv {
 	svcs, err := service.NewServices(srv, repos)
 	require.NoError(t, err)
 
-	return &handlerEnv{
+	env := &handlerEnv{
 		server: srv,
 		repos:  repos,
 		svcs:   svcs,
 		api:    handlerapi.NewHandlers(srv, svcs),
 		echo:   echo.New(),
 	}
+	handlerProjects = map[string]uuid.UUID{}
+	handlerUsers = map[string]string{}
+	currentHandlerEnv = env
+	return env
+}
+
+func handlerProjectFor(label string) (uuid.UUID, string) {
+	if currentHandlerEnv == nil {
+		panic("no handler env")
+	}
+	if pid, ok := handlerProjects[label]; ok {
+		return pid, handlerUsers[label]
+	}
+	user, err := currentHandlerEnv.repos.User.EnsureByExternalID(context.Background(), label, nil)
+	if err != nil {
+		panic(err)
+	}
+	projects, err := currentHandlerEnv.repos.Project.ListByUser(context.Background(), user.ID)
+	if err != nil {
+		panic(err)
+	}
+	var pid uuid.UUID
+	for _, p := range projects {
+		if p.Name == label {
+			pid = p.ID
+			break
+		}
+	}
+	if pid == uuid.Nil {
+		project, err := currentHandlerEnv.repos.Project.CreateWithLimit(context.Background(), user.ID, label, 20)
+		if err != nil {
+			panic(err)
+		}
+		pid = project.ID
+	}
+	handlerProjects[label] = pid
+	handlerUsers[label] = user.ID.String()
+	return pid, user.ID.String()
 }
 
 // newJSONRequest builds a request with a JSON body when body is not empty.
@@ -72,10 +115,12 @@ func newJSONRequest(method, target, body string) *http.Request {
 func newAuthedContext(t *testing.T, e *echo.Echo, req *http.Request, userID string) echo.Context {
 	t.Helper()
 
+	pid, uid := handlerProjectFor(userID)
 	c := e.NewContext(req, httptest.NewRecorder())
 	ctx := propagation.WithPropagatedValues(req.Context(), &propagation.PropagatedValues{
 		RequestID: "test-request-id",
-		UserID:    userID,
+		UserID:    uid,
+		ProjectID: pid.String(),
 	})
 	c.SetRequest(req.WithContext(ctx))
 	return c
@@ -129,6 +174,7 @@ func assertProblemStatus(t *testing.T, err error, status int) *errs.HTTPError {
 func seedEndpoint(t *testing.T, env *handlerEnv, userID string) *model.Endpoint {
 	t.Helper()
 
+	pid, _ := handlerProjectFor(userID)
 	now := time.Now().UTC()
 	endpoint := &model.Endpoint{
 		Base: model.Base{
@@ -136,7 +182,7 @@ func seedEndpoint(t *testing.T, env *handlerEnv, userID string) *model.Endpoint 
 			BaseWithCreatedAt: model.BaseWithCreatedAt{CreatedAt: now},
 			BaseWithUpdatedAt: model.BaseWithUpdatedAt{UpdatedAt: now},
 		},
-		UserID:          userID,
+		ProjectID:       pid,
 		URL:             "https://example.com/webhook",
 		SecretEncrypted: []byte("encrypted-secret"),
 		Enabled:         true,

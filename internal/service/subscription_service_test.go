@@ -54,16 +54,16 @@ func TestSubscriptionsRejectCrossUserAccess(t *testing.T) {
 
 	endpoint := createEndpoint(t, env, "user_1", true)
 
-	_, err := env.subscriptions.Replace(userContext("user_2"), endpoint.ID, model.SetSubscriptionsRequest{
+	_, err := env.subscriptions.Replace(projectContext("user_2", uuid.New().String()), endpoint.ID, model.SetSubscriptionsRequest{
 		EventTypes: []string{"order.created"},
 	})
-	assertStatus(t, err, http.StatusForbidden)
+	assertStatus(t, err, http.StatusNotFound)
 
-	_, err = env.subscriptions.List(userContext("user_2"), endpoint.ID)
-	assertStatus(t, err, http.StatusForbidden)
+	_, err = env.subscriptions.List(projectContext("user_2", uuid.New().String()), endpoint.ID)
+	assertStatus(t, err, http.StatusNotFound)
 
-	err = env.subscriptions.Delete(userContext("user_2"), endpoint.ID, uuid.New())
-	assertStatus(t, err, http.StatusForbidden)
+	err = env.subscriptions.Delete(projectContext("user_2", uuid.New().String()), endpoint.ID, uuid.New())
+	assertStatus(t, err, http.StatusNotFound)
 
 	// Nothing was created by the rejected replace.
 	listed, err := env.subscriptions.List(env.ctx, endpoint.ID)

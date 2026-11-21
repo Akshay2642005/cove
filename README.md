@@ -355,6 +355,39 @@ for anything touching storage, and no dependence on `.env` or shared
 state. If your test needs the database, take it from `SetupTestDB`; if it
 doesn't, don't start one.
 
+## Tenancy, projects and API keys
+
+HookRelay is multi tenant. A Clerk user owns projects, and each project owns
+its endpoints, events and API keys. There is no default project: create one
+explicitly with `POST /api/v1/projects`.
+
+Three credentials are used, strictly separated:
+
+- Clerk JWT (`Authorization: Bearer <clerk-jwt>`): management and read routes.
+- Project API key (`Authorization: Bearer hrk_...`): only `POST /api/v1/events`.
+- Project header (`X-HookRelay-Project: <project-uuid>`): required on every
+  project scoped Clerk route. Missing or malformed gives 400; a project you
+  do not own gives 404.
+
+Project API keys are created with `POST /api/v1/api-keys` while authenticated
+as a Clerk user with a project selected. The plaintext key is returned exactly
+once. Only its SHA 256 hash and a short prefix are stored.
+
+Users are provisioned lazily on the first authenticated request. Email is read
+from a custom Clerk session claim named `email`, set in the Clerk dashboard to
+`{{user.primary_email_address}}`. If the claim is absent the user is still
+created with a null email.
+
+### Resetting the local database
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "DROP TABLE IF EXISTS deliveries, endpoint_subscriptions, events, endpoints, api_keys, projects, users, schema_version CASCADE;"
+tern migrate -m ./internal/database/migrations --conn-string "$DATABASE_URL"
+pgx git sync --force
+```
+
+Verify `schema_version` is 9 and all eight tables exist.
+
 ## The API
 
 Protected routes expect `Authorization: Bearer <clerk-jwt>`. The
@@ -366,18 +399,24 @@ is only visible to the user that owns it.
 | GET | `/healthz` | — | Liveness: is the process alive? |
 | GET | `/readyz` | — | Readiness: can it serve? checks DB + Redis |
 | GET | `/status` | — | Legacy health details |
-| GET | `/api/v1/endpoints` | Clerk | List endpoints (`page`, `limit`) |
-| POST | `/api/v1/endpoints` | Clerk | Register an endpoint (returns its signing secret once) |
-| GET | `/api/v1/endpoints/:id` | Clerk | Fetch one endpoint |
-| PATCH | `/api/v1/endpoints/:id` | Clerk | Update URL or enabled flag |
-| DELETE | `/api/v1/endpoints/:id` | Clerk | Delete an endpoint (empty 204) |
-| POST | `/api/v1/endpoints/:id/rotate-secret` | Clerk | Rotate the signing secret |
-| GET | `/api/v1/endpoints/:id/subscriptions` | Clerk | List an endpoint's event subscriptions |
-| PUT | `/api/v1/endpoints/:id/subscriptions` | Clerk | Replace an endpoint's event subscriptions |
-| DELETE | `/api/v1/endpoints/:id/subscriptions/:subscription_id` | Clerk | Remove one subscription (empty 204) |
-| POST | `/api/v1/events` | Clerk | Publish an event (requires `Idempotency-Key`) |
-| GET | `/api/v1/events` | Clerk | List events (`page`, `limit`, `type` filter) |
-| GET | `/api/v1/events/:id` | Clerk | Fetch one event with delivery summaries |
+| POST | `/api/v1/projects` | Clerk | Create a project |
+| GET | `/api/v1/projects` | Clerk | List projects (newest first) |
+| GET | `/api/v1/projects/:id` | Clerk | Fetch one project |
+| POST | `/api/v1/api-keys` | Clerk + project | Create a project API key (plaintext returned once) |
+| GET | `/api/v1/api-keys` | Clerk + project | List active API keys |
+| DELETE | `/api/v1/api-keys/:id` | Clerk + project | Revoke an API key (empty 204) |
+| GET | `/api/v1/endpoints` | Clerk + project | List endpoints (`page`, `limit`) |
+| POST | `/api/v1/endpoints` | Clerk + project | Register an endpoint (returns its signing secret once) |
+| GET | `/api/v1/endpoints/:id` | Clerk + project | Fetch one endpoint |
+| PATCH | `/api/v1/endpoints/:id` | Clerk + project | Update URL or enabled flag |
+| DELETE | `/api/v1/endpoints/:id` | Clerk + project | Delete an endpoint (empty 204) |
+| POST | `/api/v1/endpoints/:id/rotate-secret` | Clerk + project | Rotate the signing secret |
+| GET | `/api/v1/endpoints/:id/subscriptions` | Clerk + project | List an endpoint's event subscriptions |
+| PUT | `/api/v1/endpoints/:id/subscriptions` | Clerk + project | Replace an endpoint's event subscriptions |
+| DELETE | `/api/v1/endpoints/:id/subscriptions/:subscription_id` | Clerk + project | Remove one subscription (empty 204) |
+| POST | `/api/v1/events` | Project API key | Publish an event (requires `Idempotency-Key`) |
+| GET | `/api/v1/events` | Clerk + project | List events (`page`, `limit`, `type` filter) |
+| GET | `/api/v1/events/:id` | Clerk + project | Fetch one event with delivery summaries |
 
 ### Publishing an event
 
@@ -394,6 +433,7 @@ The response is `202 Accepted`:
 ```json
 {
   "id": "9f0a...",
+  "project_id": "1111...",
   "type": "order.created",
   "created_at": "2026-11-20T10:00:00Z",
   "deliveries_created": 2
@@ -408,7 +448,7 @@ deliveries, so the records stay `pending` until the delivery engine lands.
 ### Idempotency
 
 `Idempotency-Key` is required and must be 1 to 255 printable ASCII
-characters. It is scoped to the authenticated user, so two users can use
+characters. It is scoped to the project, so two projects can use
 the same key independently.
 
 - The same key with the same event type and logically equal payload
@@ -453,6 +493,7 @@ delivery:
 ```json
 {
   "id": "9f0a...",
+  "project_id": "1111...",
   "type": "order.created",
   "payload": {"order_id": "order_123"},
   "idempotency_key": "order-123-created",

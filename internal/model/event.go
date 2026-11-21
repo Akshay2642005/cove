@@ -27,10 +27,10 @@ const (
 // eventTypePattern restricts event types to a documented, URL and log friendly shape.
 var eventTypePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]*$`)
 
-// Event is a persisted webhook event owned by a user.
+// Event is a persisted webhook event owned by a project.
 type Event struct {
 	ID             uuid.UUID `json:"id" db:"id"`
-	UserID         string    `json:"user_id" db:"user_id"`
+	ProjectID      uuid.UUID `json:"project_id" db:"project_id"`
 	EventType      string    `json:"event_type" db:"event_type"`
 	Payload        []byte    `json:"payload" db:"payload"`
 	IdempotencyKey *string   `json:"-" db:"idempotency_key"`
@@ -134,6 +134,7 @@ func (r *GetEventRequest) Validate() error { return nil }
 // CreateEventResponse is returned when an event is accepted.
 type CreateEventResponse struct {
 	ID                uuid.UUID `json:"id"`
+	ProjectID         uuid.UUID `json:"project_id"`
 	Type              string    `json:"type"`
 	CreatedAt         time.Time `json:"created_at"`
 	DeliveriesCreated int       `json:"deliveries_created"`
@@ -142,6 +143,7 @@ type CreateEventResponse struct {
 // EventSummaryResponse is a list item for GET /events.
 type EventSummaryResponse struct {
 	ID             uuid.UUID `json:"id"`
+	ProjectID      uuid.UUID `json:"project_id"`
 	Type           string    `json:"type"`
 	IdempotencyKey string    `json:"idempotency_key,omitempty"`
 	CreatedAt      time.Time `json:"created_at"`
@@ -150,6 +152,7 @@ type EventSummaryResponse struct {
 // EventDetailResponse is returned for GET /events/:id.
 type EventDetailResponse struct {
 	ID             uuid.UUID                 `json:"id"`
+	ProjectID      uuid.UUID                 `json:"project_id"`
 	Type           string                    `json:"type"`
 	Payload        json.RawMessage           `json:"payload"`
 	IdempotencyKey string                    `json:"idempotency_key,omitempty"`
@@ -165,6 +168,7 @@ func EventSummaryFromModel(e *Event) EventSummaryResponse {
 	}
 	return EventSummaryResponse{
 		ID:             e.ID,
+		ProjectID:      e.ProjectID,
 		Type:           e.EventType,
 		IdempotencyKey: key,
 		CreatedAt:      e.CreatedAt,
@@ -182,6 +186,7 @@ func EventDetailFromModel(e *Event, deliveries []DeliverySummaryResponse) EventD
 	}
 	return EventDetailResponse{
 		ID:             e.ID,
+		ProjectID:      e.ProjectID,
 		Type:           e.EventType,
 		Payload:        json.RawMessage(e.Payload),
 		IdempotencyKey: key,

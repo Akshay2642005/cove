@@ -29,7 +29,7 @@ func TestIngestCreatesPendingDeliveriesForMatchingEndpoints(t *testing.T) {
 	subscribe(t, env, disabled.ID, "order.created")
 
 	otherUser := createEndpoint(t, env, "user_2", true)
-	_, err := env.subscriptions.Replace(userContext("user_2"), otherUser.ID, model.SetSubscriptionsRequest{EventTypes: []string{"order.created"}})
+	_, err := env.subscriptions.Replace(projectContext("user_2", otherUser.ProjectID.String()), otherUser.ID, model.SetSubscriptionsRequest{EventTypes: []string{"order.created"}})
 	require.NoError(t, err)
 
 	unsubscribed := createEndpoint(t, env, "user_1", true)
@@ -83,7 +83,7 @@ func TestIngestWithoutMatchingEndpointsStillPersistsEvent(t *testing.T) {
 
 	event, err := env.repos.Event.GetByID(context.Background(), resp.ID)
 	require.NoError(t, err)
-	assert.Equal(t, "user_1", event.UserID)
+	assert.Equal(t, env.projectID, event.ProjectID)
 	assert.Equal(t, "order.created", event.EventType)
 }
 
@@ -197,7 +197,9 @@ func TestEventListingIsProjectScopedFilteredAndPaginated(t *testing.T) {
 	ingest(t, env, "list-2", "order.updated", `{"n":2}`)
 	ingest(t, env, "list-3", "order.created", `{"n":3}`)
 
-	_, err := env.events.Ingest(userContext("user_2"), "list-other", model.CreateEventRequest{
+	secondUser, _ := env.repos.User.EnsureByExternalID(context.Background(), "user_2", nil)
+	secondProject, _ := env.repos.Project.CreateWithLimit(context.Background(), secondUser.ID, "user_2", 20)
+	_, err := env.events.Ingest(projectContext(secondUser.ID.String(), secondProject.ID.String()), "list-other", model.CreateEventRequest{
 		Type: "order.created",
 		Data: json.RawMessage(`{"n":4}`),
 	})
@@ -214,7 +216,7 @@ func TestEventListingIsProjectScopedFilteredAndPaginated(t *testing.T) {
 	assert.Equal(t, 2, filteredTotal)
 	for _, event := range filtered {
 		assert.Equal(t, "order.created", event.EventType)
-		assert.Equal(t, "user_1", event.UserID)
+		assert.Equal(t, env.projectID, event.ProjectID)
 	}
 }
 
@@ -276,8 +278,8 @@ func TestEventDetailRejectsCrossUserAccess(t *testing.T) {
 
 	resp := ingest(t, env, "cross-1", "order.created", `{"order_id":"order_123"}`)
 
-	_, err := env.events.GetByID(userContext("user_2"), resp.ID)
-	assertStatus(t, err, http.StatusForbidden)
+	_, err := env.events.GetByID(projectContext("user_2", uuid.New().String()), resp.ID)
+	assertStatus(t, err, http.StatusNotFound)
 }
 
 func TestEventDetailReturnsNotFoundForUnknownEvent(t *testing.T) {

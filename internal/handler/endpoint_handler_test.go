@@ -95,7 +95,7 @@ func TestEndpointHandlerGetByIDLimitsAccess(t *testing.T) {
 	c := newAuthedContext(t, env.echo, req, "intruder")
 	setParams(c, "id", ep.ID.String())
 	err := env.api.Endpoint.GetByID(c)
-	_ = assertProblemStatus(t, err, http.StatusForbidden)
+	_ = assertProblemStatus(t, err, http.StatusNotFound)
 }
 
 func TestEndpointHandlerCreateRejectsInvalidURL(t *testing.T) {
