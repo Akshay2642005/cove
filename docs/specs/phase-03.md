@@ -973,22 +973,22 @@ Do not document APIs or configuration that are not implemented.
 
 A phase is complete only when:
 
-- Migration 010 applies cleanly up and down.
-- Event ingestion commits event + deliveries + outbox atomically.
-- The dispatcher enqueues only due pending messages.
-- Enqueue failures do not lose deliveries.
-- The worker performs signed HTTP deliveries with SSRF protections.
-- Each attempt is persisted exactly once per attempt number.
-- Delivered, retry and failed transitions match the policy.
-- Retry delays use exponential backoff with jitter and the configured cap.
-- Duplicate task execution is a no-op.
-- Stale `processing` deliveries are recovered.
-- Jobs stop before the database closes.
-- Startup injects the delivery executor without globals or cycles.
-- Existing tests still pass.
-- New tests cover the behaviors listed above.
-- Documentation and `.env.example` are updated.
-- No public API behavior regresses.
+- [x] Migration 010 applies cleanly up and down.
+- [x] Event ingestion commits event + deliveries + outbox atomically.
+- [x] The dispatcher enqueues only due pending messages.
+- [x] Enqueue failures do not lose deliveries.
+- [x] The worker performs signed HTTP deliveries with SSRF protections.
+- [x] Each attempt is persisted exactly once per attempt number.
+- [x] Delivered, retry and failed transitions match the policy.
+- [x] Retry delays use exponential backoff with jitter and the configured cap.
+- [x] Duplicate task execution is a no-op.
+- [x] Stale `processing` deliveries are recovered.
+- [x] Jobs stop before the database closes.
+- [x] Startup injects the delivery executor without globals or cycles.
+- [x] Existing tests still pass.
+- [x] New tests cover the behaviors listed above.
+- [x] Documentation and `.env.example` are updated.
+- [x] No public API behavior regresses.
 
 ## 24. Out-of-scope verification
 

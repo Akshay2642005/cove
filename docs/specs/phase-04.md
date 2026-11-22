@@ -352,19 +352,19 @@ Update `README.md` with delivery management routes, replay behaviour, dead lette
 
 ## 17. Definition of done
 
-- Migration 011 applies cleanly up and down.
-- Delivery list, get and attempts routes work.
-- Routes enforce project ownership.
-- Failed deliveries can be replayed.
-- Replay creates a new delivery and outbox row.
-- Replay creates an audit record.
-- Concurrent duplicate replay is rejected.
-- Replay attempts are marked as replay.
-- Original delivery and history remain unchanged.
-- Existing tests still pass.
-- New tests cover the behaviours listed above.
-- Documentation is updated.
-- No public API behaviour regresses.
+- [x] Migration 011 applies cleanly up and down.
+- [x] Delivery list, get and attempts routes work.
+- [x] Routes enforce project ownership.
+- [x] Failed deliveries can be replayed.
+- [x] Replay creates a new delivery and outbox row.
+- [x] Replay creates an audit record.
+- [x] Concurrent duplicate replay is rejected.
+- [x] Replay attempts are marked as replay.
+- [x] Original delivery and history remain unchanged.
+- [x] Existing tests still pass.
+- [x] New tests cover the behaviours listed above.
+- [x] Documentation is updated.
+- [x] No public API behaviour regresses.
 
 ## 18. Out-of-scope verification
 

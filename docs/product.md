@@ -733,47 +733,47 @@ Follow the existing repository's conventions where they are already established.
 
 ### Milestone 1 — Foundation
 
-- [ ] Adapt the existing Go backend template.
-- [ ] Establish HookRelay configuration.
-- [ ] Implement domain models.
-- [ ] Add database migrations.
-- [ ] Implement project and API-key authentication.
-- [ ] Implement endpoint CRUD.
-- [ ] Add integration tests.
+- [x] Adapt the existing Go backend template.
+- [x] Establish HookRelay configuration.
+- [x] Implement domain models.
+- [x] Add database migrations.
+- [x] Implement project and API-key authentication.
+- [x] Implement endpoint CRUD.
+- [x] Add integration tests.
 
 **Deliverable:** Authenticated API with endpoint management.
 
 ### Milestone 2 — Event Ingestion
 
-- [ ] Implement event ingestion.
-- [ ] Implement idempotency.
-- [ ] Create delivery records.
-- [ ] Implement transactional outbox.
-- [ ] Implement outbox dispatcher.
-- [ ] Add queue integration tests.
+- [x] Implement event ingestion.
+- [x] Implement idempotency.
+- [x] Create delivery records.
+- [x] Implement transactional outbox.
+- [x] Implement outbox dispatcher.
+- [x] Add queue integration tests.
 
 **Deliverable:** Durable event acceptance and asynchronous dispatch.
 
 ### Milestone 3 — Delivery Engine
 
-- [ ] Implement HTTP delivery client.
-- [ ] Implement HMAC-SHA256 signing.
-- [ ] Implement response capture.
-- [ ] Persist delivery attempts.
-- [ ] Implement worker handlers.
-- [ ] Implement delivery state transitions.
+- [x] Implement HTTP delivery client.
+- [x] Implement HMAC-SHA256 signing.
+- [x] Implement response capture.
+- [x] Persist delivery attempts.
+- [x] Implement worker handlers.
+- [x] Implement delivery state transitions.
 
 **Deliverable:** End-to-end webhook delivery.
 
 ### Milestone 4 — Reliability
 
-- [ ] Implement exponential backoff.
-- [ ] Implement retry scheduling.
-- [ ] Implement dead-letter handling.
-- [ ] Implement manual replay.
-- [ ] Implement worker recovery.
-- [ ] Add concurrency control.
-- [ ] Test Redis and worker failures.
+- [x] Implement exponential backoff.
+- [x] Implement retry scheduling.
+- [x] Implement dead-letter handling.
+- [x] Implement manual replay.
+- [x] Implement worker recovery.
+- [x] Add concurrency control.
+- [x] Test Redis and worker failures.
 
 **Deliverable:** Recoverable, at-least-once delivery system.
 

@@ -726,24 +726,24 @@ Update `README.md`:
 
 ## 20. Definition of done
 
-- [ ] Migrations `005` to `009` exist and apply cleanly on an empty database.
-- [ ] `users`, `projects` and `api_keys` tables exist with the stated constraints.
-- [ ] `endpoints` and `events` use `project_id` and no longer use `user_id`.
-- [ ] Clerk auth lazily provisions users by `external_auth_id`.
-- [ ] Email is read from the custom `email` claim and stored as nullable.
-- [ ] Projects can be created, listed and fetched by their owner.
-- [ ] Project caps and name uniqueness return `409`.
-- [ ] API keys can be created, listed and revoked.
-- [ ] Plaintext keys are returned once and never stored.
-- [ ] API key ingestion works and is scoped to its project.
-- [ ] Clerk routes resolve the project from `X-HookRelay-Project`.
-- [ ] Cross project access returns `404`.
-- [ ] Phase 02 behaviour still works under projects.
-- [ ] Idempotency is scoped per project.
-- [ ] Local database is reset and migrated.
-- [ ] Tests pass, and the actual output is reported.
-- [ ] README is updated.
-- [ ] No Phase 03 feature is present.
+- [x] Migrations `005` to `009` exist and apply cleanly on an empty database.
+- [x] `users`, `projects` and `api_keys` tables exist with the stated constraints.
+- [x] `endpoints` and `events` use `project_id` and no longer use `user_id`.
+- [x] Clerk auth lazily provisions users by `external_auth_id`.
+- [x] Email is read from the custom `email` claim and stored as nullable.
+- [x] Projects can be created, listed and fetched by their owner.
+- [x] Project caps and name uniqueness return `409`.
+- [x] API keys can be created, listed and revoked.
+- [x] Plaintext keys are returned once and never stored.
+- [x] API key ingestion works and is scoped to its project.
+- [x] Clerk routes resolve the project from `X-HookRelay-Project`.
+- [x] Cross project access returns `404`.
+- [x] Phase 02 behaviour still works under projects.
+- [x] Idempotency is scoped per project.
+- [x] Local database is reset and migrated.
+- [x] Tests pass, and the actual output is reported.
+- [x] README is updated.
+- [x] No Phase 03 feature is present.
 
 ---
 

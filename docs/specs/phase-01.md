@@ -515,29 +515,29 @@ Do not claim that webhook events can already be delivered.
 
 Phase 01 is complete only when:
 
-- [ ] Existing repository architecture has been inspected.
-- [ ] Existing conventions have been followed.
-- [ ] Endpoint model is implemented.
-- [ ] Endpoint migration is implemented.
-- [ ] Endpoint repository is implemented.
-- [ ] Endpoint service is implemented.
-- [ ] Endpoint handlers are implemented.
-- [ ] Routes are registered.
-- [ ] Existing authentication is integrated.
-- [ ] Project ownership is enforced.
-- [ ] Endpoint creation works.
-- [ ] Endpoint listing works.
-- [ ] Endpoint retrieval works.
-- [ ] Endpoint updates work.
-- [ ] Endpoint deletion works.
-- [ ] Secret rotation works.
-- [ ] Signing secrets are encrypted at rest.
-- [ ] Signing secrets are never exposed through normal retrieval.
-- [ ] URL validation is implemented.
-- [ ] Tests are added and executed.
-- [ ] Existing tests continue to pass.
-- [ ] Application builds successfully.
-- [ ] Documentation is updated where necessary.
+- [x] Existing repository architecture has been inspected.
+- [x] Existing conventions have been followed.
+- [x] Endpoint model is implemented.
+- [x] Endpoint migration is implemented.
+- [x] Endpoint repository is implemented.
+- [x] Endpoint service is implemented.
+- [x] Endpoint handlers are implemented.
+- [x] Routes are registered.
+- [x] Existing authentication is integrated.
+- [x] Project ownership is enforced.
+- [x] Endpoint creation works.
+- [x] Endpoint listing works.
+- [x] Endpoint retrieval works.
+- [x] Endpoint updates work.
+- [x] Endpoint deletion works.
+- [x] Secret rotation works.
+- [x] Signing secrets are encrypted at rest.
+- [x] Signing secrets are never exposed through normal retrieval.
+- [x] URL validation is implemented.
+- [x] Tests are added and executed.
+- [x] Existing tests continue to pass.
+- [x] Application builds successfully.
+- [x] Documentation is updated where necessary.
 
 ---
 

@@ -610,24 +610,24 @@ Do not create a separate documentation system if the repository already has one.
 
 Phase 02 is complete only when:
 
-- [ ] Event schema and migrations are implemented.
-- [ ] Subscription schema and migrations are implemented.
-- [ ] Delivery schema and migrations are implemented.
-- [ ] Event ingestion is authenticated and project-scoped.
-- [ ] Event payload validation is implemented.
-- [ ] Endpoint subscriptions can be managed.
-- [ ] Only matching enabled endpoints are selected.
-- [ ] Events are durably persisted.
-- [ ] Idempotency is enforced at the database level.
-- [ ] Repeated requests do not create duplicate events or deliveries.
-- [ ] Conflicting idempotency requests return HTTP 409.
-- [ ] Event and delivery creation are transactionally consistent.
-- [ ] Event listing and detail retrieval work.
-- [ ] Cross-project access is prevented.
-- [ ] Tests cover normal, failure and concurrency scenarios.
-- [ ] Documentation is updated.
-- [ ] Existing tests and build checks pass.
-- [ ] Phase 03 infrastructure has not been implemented prematurely.
+- [x] Event schema and migrations are implemented.
+- [x] Subscription schema and migrations are implemented.
+- [x] Delivery schema and migrations are implemented.
+- [x] Event ingestion is authenticated and project-scoped.
+- [x] Event payload validation is implemented.
+- [x] Endpoint subscriptions can be managed.
+- [x] Only matching enabled endpoints are selected.
+- [x] Events are durably persisted.
+- [x] Idempotency is enforced at the database level.
+- [x] Repeated requests do not create duplicate events or deliveries.
+- [x] Conflicting idempotency requests return HTTP 409.
+- [x] Event and delivery creation are transactionally consistent.
+- [x] Event listing and detail retrieval work.
+- [x] Cross-project access is prevented.
+- [x] Tests cover normal, failure and concurrency scenarios.
+- [x] Documentation is updated.
+- [x] Existing tests and build checks pass.
+- [x] Phase 03 infrastructure has not been implemented prematurely.
 
 ---
 
