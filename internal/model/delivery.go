@@ -22,17 +22,18 @@ const (
 
 // Delivery links an event to an endpoint that must receive it.
 type Delivery struct {
-	ID               uuid.UUID  `json:"id" db:"id"`
-	EventID          uuid.UUID  `json:"event_id" db:"event_id"`
-	EndpointID       uuid.UUID  `json:"endpoint_id" db:"endpoint_id"`
-	Status           string     `json:"status" db:"status"`
-	Attempts         int        `json:"attempts" db:"attempts"`
-	NextAttemptAt    *time.Time `json:"next_attempt_at,omitempty" db:"next_attempt_at"`
-	LastResponseCode *int       `json:"last_response_code,omitempty" db:"last_response_code"`
-	LastError        *string    `json:"last_error,omitempty" db:"last_error"`
-	DeliveredAt      *time.Time `json:"delivered_at,omitempty" db:"delivered_at"`
-	CreatedAt        time.Time  `json:"created_at" db:"created_at"`
-	UpdatedAt        time.Time  `json:"updated_at" db:"updated_at"`
+	ID                 uuid.UUID  `json:"id" db:"id"`
+	EventID            uuid.UUID  `json:"event_id" db:"event_id"`
+	EndpointID         uuid.UUID  `json:"endpoint_id" db:"endpoint_id"`
+	Status             string     `json:"status" db:"status"`
+	Attempts           int        `json:"attempts" db:"attempts"`
+	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty" db:"next_attempt_at"`
+	LastResponseCode   *int       `json:"last_response_code,omitempty" db:"last_response_code"`
+	LastError          *string    `json:"last_error,omitempty" db:"last_error"`
+	DeliveredAt        *time.Time `json:"delivered_at,omitempty" db:"delivered_at"`
+	CreatedAt          time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at" db:"updated_at"`
+	ReplayOfDeliveryID *uuid.UUID `json:"replay_of_delivery_id,omitempty" db:"replay_of_delivery_id"`
 }
 
 // DeliveryAttempt is an immutable record of a single delivery attempt.
@@ -45,6 +46,7 @@ type DeliveryAttempt struct {
 	DurationMS     int       `json:"duration_ms" db:"duration_ms"`
 	Error          *string   `json:"error,omitempty" db:"error"`
 	AttemptedAt    time.Time `json:"attempted_at" db:"attempted_at"`
+	IsReplay       bool      `json:"is_replay" db:"is_replay"`
 }
 
 // DeliverySummaryResponse describes a delivery attached to an event.
@@ -62,6 +64,131 @@ func DeliverySummaryFromModel(d *Delivery) DeliverySummaryResponse {
 		EndpointID: d.EndpointID,
 		Status:     d.Status,
 		CreatedAt:  d.CreatedAt,
+	}
+}
+
+// DeliveryDetailResponse describes a single delivery for the management API.
+type DeliveryDetailResponse struct {
+	ID                 uuid.UUID  `json:"id"`
+	EventID            uuid.UUID  `json:"event_id"`
+	EndpointID         uuid.UUID  `json:"endpoint_id"`
+	Status             string     `json:"status"`
+	Attempts           int        `json:"attempts"`
+	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty"`
+	LastResponseCode   *int       `json:"last_response_code,omitempty"`
+	LastError          *string    `json:"last_error,omitempty"`
+	DeliveredAt        *time.Time `json:"delivered_at,omitempty"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	ReplayOfDeliveryID *uuid.UUID `json:"replay_of_delivery_id,omitempty"`
+}
+
+// DeliveryAttemptResponse describes a single delivery attempt.
+type DeliveryAttemptResponse struct {
+	ID             uuid.UUID `json:"id"`
+	DeliveryID     uuid.UUID `json:"delivery_id"`
+	AttemptNumber  int       `json:"attempt_number"`
+	ResponseStatus *int      `json:"response_status,omitempty"`
+	ResponseBody   *string   `json:"response_body,omitempty"`
+	DurationMS     int       `json:"duration_ms"`
+	Error          *string   `json:"error,omitempty"`
+	AttemptedAt    time.Time `json:"attempted_at"`
+	IsReplay       bool      `json:"is_replay"`
+}
+
+// ReplayDeliveryResponse is returned when a replay is scheduled.
+type ReplayDeliveryResponse struct {
+	DeliveryID         uuid.UUID `json:"delivery_id"`
+	OriginalDeliveryID uuid.UUID `json:"original_delivery_id"`
+	Status             string    `json:"status"`
+}
+
+// ListDeliveriesRequest is the query for GET /deliveries.
+type ListDeliveriesRequest struct {
+	Status     string `query:"status"`
+	EndpointID string `query:"endpoint_id"`
+	EventID    string `query:"event_id"`
+	Limit      int    `query:"limit" validate:"omitempty,min=1,max=100"`
+	Offset     int    `query:"offset" validate:"omitempty,min=0"`
+}
+
+func (r *ListDeliveriesRequest) Validate() error {
+	if r.Status != "" {
+		switch r.Status {
+		case DeliveryStatusPending, DeliveryStatusProcessing,
+			DeliveryStatusDelivered, DeliveryStatusRetryScheduled,
+			DeliveryStatusFailed:
+		default:
+			return validation.CustomValidationErrors{{
+				Field:   "status",
+				Message: "invalid status filter",
+			}}
+		}
+	}
+	if r.EndpointID != "" && !validation.IsValidUUID(r.EndpointID) {
+		return validation.CustomValidationErrors{{
+			Field:   "endpoint_id",
+			Message: "invalid endpoint id",
+		}}
+	}
+	if r.EventID != "" && !validation.IsValidUUID(r.EventID) {
+		return validation.CustomValidationErrors{{
+			Field:   "event_id",
+			Message: "invalid event id",
+		}}
+	}
+	return nil
+}
+
+// DeliveryListFilter filters project-scoped delivery listings.
+type DeliveryListFilter struct {
+	Status     string
+	EndpointID *uuid.UUID
+	EventID    *uuid.UUID
+	Limit      int
+	Offset     int
+}
+
+// DeliveryReplay is an audit record for a manual replay request.
+type DeliveryReplay struct {
+	ID                 uuid.UUID  `json:"id" db:"id"`
+	OriginalDeliveryID uuid.UUID  `json:"original_delivery_id" db:"original_delivery_id"`
+	ReplayDeliveryID   uuid.UUID  `json:"replay_delivery_id" db:"replay_delivery_id"`
+	ProjectID          uuid.UUID  `json:"project_id" db:"project_id"`
+	RequestedByUserID  *uuid.UUID `json:"requested_by_user_id,omitempty" db:"requested_by_user_id"`
+	CreatedAt          time.Time  `json:"created_at" db:"created_at"`
+}
+
+// DeliveryDetailFromModel converts a stored delivery into a detail response.
+func DeliveryDetailFromModel(d *Delivery) DeliveryDetailResponse {
+	return DeliveryDetailResponse{
+		ID:                 d.ID,
+		EventID:            d.EventID,
+		EndpointID:         d.EndpointID,
+		Status:             d.Status,
+		Attempts:           d.Attempts,
+		NextAttemptAt:      d.NextAttemptAt,
+		LastResponseCode:   d.LastResponseCode,
+		LastError:          d.LastError,
+		DeliveredAt:        d.DeliveredAt,
+		CreatedAt:          d.CreatedAt,
+		UpdatedAt:          d.UpdatedAt,
+		ReplayOfDeliveryID: d.ReplayOfDeliveryID,
+	}
+}
+
+// DeliveryAttemptFromModel converts a stored attempt into a response.
+func DeliveryAttemptFromModel(a *DeliveryAttempt) DeliveryAttemptResponse {
+	return DeliveryAttemptResponse{
+		ID:             a.ID,
+		DeliveryID:     a.DeliveryID,
+		AttemptNumber:  a.AttemptNumber,
+		ResponseStatus: a.ResponseStatus,
+		ResponseBody:   a.ResponseBody,
+		DurationMS:     a.DurationMS,
+		Error:          a.Error,
+		AttemptedAt:    a.AttemptedAt,
+		IsReplay:       a.IsReplay,
 	}
 }
 

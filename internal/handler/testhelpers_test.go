@@ -86,9 +86,9 @@ func handlerProjectFor(label string) (uuid.UUID, string) {
 		}
 	}
 	if pid == uuid.Nil {
-		project, err := currentHandlerEnv.repos.Project.CreateWithLimit(context.Background(), user.ID, label, 20)
-		if err != nil {
-			panic(err)
+		project, createErr := currentHandlerEnv.repos.Project.CreateWithLimit(context.Background(), user.ID, label, 20)
+		if createErr != nil {
+			panic(createErr)
 		}
 		pid = project.ID
 	}

@@ -3,6 +3,7 @@ package job
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -65,16 +66,16 @@ func (j *JobService) handleDeliveryTask(ctx context.Context, t *asynq.Task) erro
 	}
 
 	if j.deliveryExecutor == nil {
-		return fmt.Errorf("delivery executor is not registered")
+		return errors.New("delivery executor is not registered")
 	}
 
-	if err := j.deliveryExecutor.ExecuteDelivery(ctx, deliveryID); err != nil {
+	if execErr := j.deliveryExecutor.ExecuteDelivery(ctx, deliveryID); execErr != nil {
 		j.logger.Error().
 			Str("type", "delivery").
 			Str("delivery_id", deliveryID.String()).
-			Err(err).
+			Err(execErr).
 			Msg("Delivery attempt failed to persist")
-		return err
+		return execErr
 	}
 
 	return nil

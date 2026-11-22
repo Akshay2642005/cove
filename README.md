@@ -417,6 +417,10 @@ is only visible to the user that owns it.
 | POST | `/api/v1/events` | Project API key | Publish an event (requires `Idempotency-Key`) |
 | GET | `/api/v1/events` | Clerk + project | List events (`page`, `limit`, `type` filter) |
 | GET | `/api/v1/events/:id` | Clerk + project | Fetch one event with delivery summaries |
+| GET | `/api/v1/deliveries` | Clerk + project | List deliveries (`status`, `endpoint_id`, `event_id`, `limit`, `offset`) |
+| GET | `/api/v1/deliveries/:id` | Clerk + project | Fetch one delivery |
+| GET | `/api/v1/deliveries/:id/attempts` | Clerk + project | Fetch delivery attempt history |
+| POST | `/api/v1/deliveries/:id/replay` | Clerk + project | Replay a failed delivery (returns 202) |
 
 ### Publishing an event
 

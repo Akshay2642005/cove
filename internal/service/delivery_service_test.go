@@ -30,12 +30,15 @@ func TestDeliveryService_Delivered(t *testing.T) {
 
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
-		require.NoError(t, err)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
 		receivedBody = body
-		receivedSignature = r.Header.Get("X-HookRelay-Signature")
-		receivedTimestamp = r.Header.Get("X-HookRelay-Timestamp")
-		receivedEvent = r.Header.Get("X-HookRelay-Event")
-		receivedDelivery = r.Header.Get("X-HookRelay-Delivery")
+		receivedSignature = r.Header.Get("X-Hookrelay-Signature")
+		receivedTimestamp = r.Header.Get("X-Hookrelay-Timestamp")
+		receivedEvent = r.Header.Get("X-Hookrelay-Event")
+		receivedDelivery = r.Header.Get("X-Hookrelay-Delivery")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	}))
@@ -160,7 +163,7 @@ func TestDeliveryService_ExhaustedAttemptsFail(t *testing.T) {
 	svc := newDeliveryService(env)
 	svc.RandFloat = func() float64 { return 0 }
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		require.NoError(t, svc.ExecuteDelivery(env.ctx, delivery.ID))
 		if i < 2 {
 			execution, err := env.repos.Delivery.GetExecution(env.ctx, delivery.ID)
@@ -294,6 +297,7 @@ func createEncryptedEndpoint(t *testing.T, env *serviceEnv, url, secret string) 
 
 func createPendingDelivery(t *testing.T, env *serviceEnv, endpointID uuid.UUID, eventType string) (*model.Delivery, *model.Event) {
 	t.Helper()
+	_ = endpointID
 	response := ingest(t, env, "key-"+uuid.NewString(), eventType, `{"ok":true}`)
 
 	event, err := env.repos.Event.GetByID(env.ctx, response.ID)

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -296,34 +297,34 @@ func validateConfig(cfg *Config) error {
 
 func validateDeliveryConfig(cfg DeliveryConfig) error {
 	if cfg.Timeout <= 0 {
-		return fmt.Errorf("delivery.timeout must be greater than zero")
+		return errors.New("delivery.timeout must be greater than zero")
 	}
 	if cfg.ConnectTimeout <= 0 {
-		return fmt.Errorf("delivery.connect_timeout must be greater than zero")
+		return errors.New("delivery.connect_timeout must be greater than zero")
 	}
 	if cfg.MaxAttempts < 1 || cfg.MaxAttempts > 20 {
-		return fmt.Errorf("delivery.max_attempts must be between 1 and 20")
+		return errors.New("delivery.max_attempts must be between 1 and 20")
 	}
 	if cfg.InitialBackoff <= 0 {
-		return fmt.Errorf("delivery.initial_backoff must be greater than zero")
+		return errors.New("delivery.initial_backoff must be greater than zero")
 	}
 	if cfg.MaxBackoff < cfg.InitialBackoff {
-		return fmt.Errorf("delivery.max_backoff must be greater than or equal to delivery.initial_backoff")
+		return errors.New("delivery.max_backoff must be greater than or equal to delivery.initial_backoff")
 	}
 	if cfg.BackoffMultiplier < 1 {
-		return fmt.Errorf("delivery.backoff_multiplier must be at least 1")
+		return errors.New("delivery.backoff_multiplier must be at least 1")
 	}
 	if cfg.DispatcherInterval <= 0 {
-		return fmt.Errorf("delivery.dispatcher_interval must be greater than zero")
+		return errors.New("delivery.dispatcher_interval must be greater than zero")
 	}
 	if cfg.DispatcherBatchSize < 1 || cfg.DispatcherBatchSize > 500 {
-		return fmt.Errorf("delivery.dispatcher_batch_size must be between 1 and 500")
+		return errors.New("delivery.dispatcher_batch_size must be between 1 and 500")
 	}
 	if cfg.MaxResponseBytes < 1024 || cfg.MaxResponseBytes > 1<<20 {
-		return fmt.Errorf("delivery.max_response_bytes must be between 1 KiB and 1 MiB")
+		return errors.New("delivery.max_response_bytes must be between 1 KiB and 1 MiB")
 	}
 	if cfg.ProcessingLease <= cfg.Timeout {
-		return fmt.Errorf("delivery.processing_lease must be greater than delivery.timeout")
+		return errors.New("delivery.processing_lease must be greater than delivery.timeout")
 	}
 	return nil
 }

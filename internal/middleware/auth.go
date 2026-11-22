@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"context"
+
 	"github.com/clerk/clerk-sdk-go/v2"
 	clerkhttp "github.com/clerk/clerk-sdk-go/v2/http"
 	"github.com/labstack/echo/v4"
@@ -33,14 +34,11 @@ func (auth *AuthMiddleware) users() *service.UserService {
 	if auth.server.Services == nil {
 		return nil
 	}
-	return auth.server.Services.(*service.Services).User
-}
-
-func (auth *AuthMiddleware) projects() *service.ProjectService {
-	if auth.server.Services == nil {
+	services, ok := auth.server.Services.(*service.Services)
+	if !ok || services == nil {
 		return nil
 	}
-	return auth.server.Services.(*service.Services).Project
+	return services.User
 }
 
 func (auth *AuthMiddleware) RequireAuth(next echo.HandlerFunc) echo.HandlerFunc {
@@ -81,7 +79,7 @@ func (auth *AuthMiddleware) RequireAuth(next echo.HandlerFunc) echo.HandlerFunc 
 		}
 
 		var email *string
-		if custom, ok := claims.Custom.(*customSessionClaims); ok && custom != nil {
+		if custom, isCustom := claims.Custom.(*customSessionClaims); isCustom && custom != nil {
 			email = custom.Email
 		}
 

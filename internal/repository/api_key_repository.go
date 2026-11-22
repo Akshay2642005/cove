@@ -94,13 +94,13 @@ func (r *APIKeyRepository) ListActiveByProject(ctx context.Context, projectID uu
 	keys := make([]model.APIKey, 0)
 	for rows.Next() {
 		var k model.APIKey
-		if err := rows.Scan(&k.ID, &k.ProjectID, &k.KeyHash, &k.KeyPrefix, &k.Name, &k.RevokedAt, &k.CreatedAt); err != nil {
-			return nil, fmt.Errorf("scan api key: %w", err)
+		if scanErr := rows.Scan(&k.ID, &k.ProjectID, &k.KeyHash, &k.KeyPrefix, &k.Name, &k.RevokedAt, &k.CreatedAt); scanErr != nil {
+			return nil, fmt.Errorf("scan api key: %w", scanErr)
 		}
 		keys = append(keys, k)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate api keys: %w", err)
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("iterate api keys: %w", rowsErr)
 	}
 	return keys, nil
 }

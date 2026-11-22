@@ -72,7 +72,7 @@ func (r *OutboxRepository) ClaimPending(ctx context.Context, batchSize int, leas
 	messages := make([]model.OutboxMessage, 0, batchSize)
 	for rows.Next() {
 		var message model.OutboxMessage
-		if err := rows.Scan(
+		if scanErr := rows.Scan(
 			&message.ID,
 			&message.AggregateID,
 			&message.MessageType,
@@ -83,8 +83,8 @@ func (r *OutboxRepository) ClaimPending(ctx context.Context, batchSize int, leas
 			&message.DispatchedAt,
 			&message.LastError,
 			&message.CreatedAt,
-		); err != nil {
-			return nil, err
+		); scanErr != nil {
+			return nil, scanErr
 		}
 		messages = append(messages, message)
 	}

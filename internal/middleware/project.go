@@ -12,7 +12,7 @@ import (
 	"backend/internal/service"
 )
 
-const ProjectHeader = "X-HookRelay-Project"
+const ProjectHeader = "X-Hookrelay-Project"
 
 // ProjectMiddleware resolves the active project from the request header.
 type ProjectMiddleware struct {
@@ -28,7 +28,11 @@ func (pm *ProjectMiddleware) projects() *service.ProjectService {
 	if pm.server.Services == nil {
 		return nil
 	}
-	return pm.server.Services.(*service.Services).Project
+	services, ok := pm.server.Services.(*service.Services)
+	if !ok || services == nil {
+		return nil
+	}
+	return services.Project
 }
 
 // RequireProject validates the X-HookRelay-Project header and injects the
@@ -76,7 +80,11 @@ func (am *APIKeyMiddleware) apiKeys() *service.APIKeyService {
 	if am.server.Services == nil {
 		return nil
 	}
-	return am.server.Services.(*service.Services).APIKey
+	services, ok := am.server.Services.(*service.Services)
+	if !ok || services == nil {
+		return nil
+	}
+	return services.APIKey
 }
 
 // RequireAPIKey validates the Bearer token as a project API key.

@@ -12,6 +12,7 @@ type Handlers struct {
 	Subscription *SubscriptionHandler
 	Project      *ProjectHandler
 	APIKey       *APIKeyHandler
+	Delivery     *DeliveryHandler
 }
 
 func NewHandlers(s *server.Server, services *service.Services) *Handlers {
@@ -22,5 +23,6 @@ func NewHandlers(s *server.Server, services *service.Services) *Handlers {
 		Subscription: NewSubscriptionHandler(s, services.Subscription),
 		Project:      NewProjectHandler(s, services.Project),
 		APIKey:       NewAPIKeyHandler(s, services.APIKey),
+		Delivery:     NewDeliveryHandler(services.Delivery, s.Logger),
 	}
 }

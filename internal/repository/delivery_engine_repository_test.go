@@ -55,7 +55,7 @@ func TestClaimForAttempt_IsAtomic(t *testing.T) {
 	assert.Equal(t, 1, claimed.Attempts)
 
 	_, err = store.Repos.Delivery.ClaimForAttempt(ctx, delivery.ID, 8)
-	assert.ErrorIs(t, err, repository.ErrDeliveryNotClaimable)
+	require.ErrorIs(t, err, repository.ErrDeliveryNotClaimable)
 
 	execution, err := store.Repos.Delivery.GetExecution(ctx, delivery.ID)
 	require.NoError(t, err)
@@ -75,7 +75,7 @@ func TestClaimForAttempt_RejectsBeforeDueTime(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = store.Repos.Delivery.ClaimForAttempt(ctx, delivery.ID, 8)
-	assert.ErrorIs(t, err, repository.ErrDeliveryNotClaimable)
+	require.ErrorIs(t, err, repository.ErrDeliveryNotClaimable)
 }
 
 func TestDeliveryOutcome_PersistsAttemptAndRetryOutbox(t *testing.T) {
@@ -91,18 +91,18 @@ func TestDeliveryOutcome_PersistsAttemptAndRetryOutbox(t *testing.T) {
 	next := time.Now().UTC().Add(5 * time.Second)
 
 	err = store.Repos.Delivery.WithTx(ctx, func(tx pgx.Tx) error {
-		if err := store.Repos.Delivery.CreateAttempt(ctx, tx, &model.DeliveryAttempt{
+		if createErr := store.Repos.Delivery.CreateAttempt(ctx, tx, &model.DeliveryAttempt{
 			ID:             uuid.New(),
 			DeliveryID:     claimed.ID,
 			AttemptNumber:  claimed.Attempts,
 			ResponseStatus: &code,
 			DurationMS:     12,
 			AttemptedAt:    time.Now().UTC(),
-		}); err != nil {
-			return err
+		}); createErr != nil {
+			return createErr
 		}
-		if err := store.Repos.Delivery.MarkRetryScheduled(ctx, tx, claimed.ID, next, &code, "server error"); err != nil {
-			return err
+		if schedErr := store.Repos.Delivery.MarkRetryScheduled(ctx, tx, claimed.ID, next, &code, "server error"); schedErr != nil {
+			return schedErr
 		}
 		return store.Repos.Outbox.Enqueue(ctx, tx, &model.OutboxMessage{
 			ID:          uuid.New(),

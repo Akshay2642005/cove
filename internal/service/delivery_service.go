@@ -17,6 +17,8 @@ import (
 	"github.com/rs/zerolog"
 
 	"backend/internal/config"
+	"backend/internal/errs"
+	"backend/internal/lib/propagation"
 	"backend/internal/lib/security"
 	"backend/internal/lib/webhook"
 	"backend/internal/model"
@@ -30,6 +32,7 @@ type DeliveryService struct {
 	deliveries *repository.DeliveryRepository
 	outbox     *repository.OutboxRepository
 	endpoints  *EndpointService
+	users      *repository.UserRepository
 	client     *webhook.Client
 	cfg        config.DeliveryConfig
 	logger     *zerolog.Logger
@@ -103,10 +106,10 @@ func (s *DeliveryService) ExecuteDelivery(ctx context.Context, deliveryID uuid.U
 	headers := http.Header{}
 	headers.Set("Content-Type", "application/json")
 	headers.Set("User-Agent", s.cfg.UserAgent)
-	headers.Set("X-HookRelay-Event", execution.Event.ID.String())
-	headers.Set("X-HookRelay-Delivery", deliveryID.String())
-	headers.Set("X-HookRelay-Timestamp", strconv.FormatInt(timestamp, 10))
-	headers.Set("X-HookRelay-Signature", signature)
+	headers.Set("X-Hookrelay-Event", execution.Event.ID.String())
+	headers.Set("X-Hookrelay-Delivery", deliveryID.String())
+	headers.Set("X-Hookrelay-Timestamp", strconv.FormatInt(timestamp, 10))
+	headers.Set("X-Hookrelay-Signature", signature)
 
 	started := time.Now()
 	response, deliverErr := s.client.Deliver(ctx, webhook.Request{
@@ -155,19 +158,18 @@ func (s *DeliveryService) RecoverStale(ctx context.Context) (int, error) {
 
 	recovered := 0
 	for _, delivery := range rows {
-		delivery := delivery
-		err := s.deliveries.WithTx(ctx, func(tx pgx.Tx) error {
+		txErr := s.deliveries.WithTx(ctx, func(tx pgx.Tx) error {
 			if delivery.Attempts >= s.cfg.MaxAttempts {
 				return s.deliveries.MarkFailed(ctx, tx, delivery.ID, nil, "delivery lease expired")
 			}
 			next := s.Now().UTC()
-			if err := s.deliveries.MarkRetryScheduled(ctx, tx, delivery.ID, next, nil, "delivery lease expired"); err != nil {
-				return err
+			if schedErr := s.deliveries.MarkRetryScheduled(ctx, tx, delivery.ID, next, nil, "delivery lease expired"); schedErr != nil {
+				return schedErr
 			}
 			return s.enqueueOutbox(ctx, tx, delivery.ID, next)
 		})
-		if err != nil {
-			s.logger.Error().Err(err).
+		if txErr != nil {
+			s.logger.Error().Err(txErr).
 				Str("delivery_id", delivery.ID.String()).
 				Msg("Failed to recover stale delivery")
 			continue
@@ -249,6 +251,7 @@ func (s *DeliveryService) createAttempt(ctx context.Context, tx pgx.Tx, delivery
 		ResponseBody:   outcome.body,
 		DurationMS:     outcome.durationMS,
 		AttemptedAt:    s.Now().UTC(),
+		IsReplay:       delivery.ReplayOfDeliveryID != nil,
 	}
 	if outcome.errorText != "" {
 		text := truncateError(outcome.errorText)
@@ -321,4 +324,136 @@ func sanitizeBody(body []byte) *string {
 	}
 	value := strings.ToValidUTF8(string(body), "\uFFFD")
 	return &value
+}
+
+// ListDeliveries returns project-scoped deliveries with filters applied.
+func (s *DeliveryService) ListDeliveries(ctx context.Context, projectID uuid.UUID, filter model.DeliveryListFilter) ([]model.DeliveryDetailResponse, int, error) {
+	if projectID == uuid.Nil {
+		pid, err := authenticatedProjectID(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		projectID = pid
+	}
+
+	if filter.Status != "" {
+		switch filter.Status {
+		case model.DeliveryStatusPending, model.DeliveryStatusProcessing,
+			model.DeliveryStatusDelivered, model.DeliveryStatusRetryScheduled,
+			model.DeliveryStatusFailed:
+		default:
+			return nil, 0, errs.NewBadRequestError("invalid status filter", false, nil, nil, nil)
+		}
+	}
+	if filter.Limit <= 0 {
+		filter.Limit = 20
+	}
+	if filter.Limit > model.MaxListLimit {
+		filter.Limit = model.MaxListLimit
+	}
+	if filter.Offset < 0 {
+		filter.Offset = 0
+	}
+
+	deliveries, total, err := s.deliveries.ListByProject(ctx, projectID, filter)
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]model.DeliveryDetailResponse, len(deliveries))
+	for i := range deliveries {
+		out[i] = model.DeliveryDetailFromModel(&deliveries[i])
+	}
+	return out, total, nil
+}
+
+// GetDelivery returns a single delivery, enforcing project ownership.
+func (s *DeliveryService) GetDelivery(ctx context.Context, projectID uuid.UUID, deliveryID uuid.UUID) (*model.DeliveryDetailResponse, error) {
+	if projectID == uuid.Nil {
+		pid, err := authenticatedProjectID(ctx)
+		if err != nil {
+			return nil, err
+		}
+		projectID = pid
+	}
+	delivery, err := s.deliveries.GetByIDAndProject(ctx, deliveryID, projectID)
+	if err != nil {
+		if errors.Is(err, repository.ErrDeliveryNotFound) {
+			return nil, errs.ProblemNotFound("Delivery")
+		}
+		return nil, err
+	}
+	resp := model.DeliveryDetailFromModel(delivery)
+	return &resp, nil
+}
+
+// ListDeliveryAttempts returns the immutable attempt history for a delivery.
+func (s *DeliveryService) ListDeliveryAttempts(ctx context.Context, projectID uuid.UUID, deliveryID uuid.UUID) ([]model.DeliveryAttemptResponse, error) {
+	if projectID == uuid.Nil {
+		pid, err := authenticatedProjectID(ctx)
+		if err != nil {
+			return nil, err
+		}
+		projectID = pid
+	}
+	delivery, err := s.deliveries.GetByIDAndProject(ctx, deliveryID, projectID)
+	if err != nil {
+		if errors.Is(err, repository.ErrDeliveryNotFound) {
+			return nil, errs.ProblemNotFound("Delivery")
+		}
+		return nil, err
+	}
+	attempts, err := s.deliveries.ListAttempts(ctx, delivery.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]model.DeliveryAttemptResponse, len(attempts))
+	for i := range attempts {
+		out[i] = model.DeliveryAttemptFromModel(&attempts[i])
+	}
+	return out, nil
+}
+
+// ReplayDelivery schedules a replay of a failed delivery.
+func (s *DeliveryService) ReplayDelivery(ctx context.Context, projectID uuid.UUID, userID uuid.UUID, deliveryID uuid.UUID) (*model.ReplayDeliveryResponse, error) {
+	if projectID == uuid.Nil {
+		pid, err := authenticatedProjectID(ctx)
+		if err != nil {
+			return nil, err
+		}
+		projectID = pid
+	}
+	newID, err := s.deliveries.ScheduleReplay(ctx, deliveryID, projectID, userID)
+	if err != nil {
+		switch {
+		case errors.Is(err, repository.ErrDeliveryNotFound):
+			return nil, errs.ProblemNotFound("Delivery")
+		case errors.Is(err, repository.ErrDeliveryNotFailed):
+			return nil, errs.NewConflictError("delivery is not failed", false)
+		case errors.Is(err, repository.ErrReplayAlreadyScheduled):
+			return nil, errs.NewConflictError("replay already scheduled", false)
+		default:
+			return nil, err
+		}
+	}
+	return &model.ReplayDeliveryResponse{
+		DeliveryID:         newID,
+		OriginalDeliveryID: deliveryID,
+		Status:             model.DeliveryStatusPending,
+	}, nil
+}
+
+// ResolveUserID maps the authenticated external user id to a database user id.
+func (s *DeliveryService) ResolveUserID(ctx context.Context) uuid.UUID {
+	if s.users == nil {
+		return uuid.Nil
+	}
+	ext := propagation.UserIDFrom(ctx)
+	if ext == "" {
+		return uuid.Nil
+	}
+	user, err := s.users.EnsureByExternalID(ctx, ext, nil)
+	if err != nil || user == nil {
+		return uuid.Nil
+	}
+	return user.ID
 }

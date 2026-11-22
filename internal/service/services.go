@@ -37,6 +37,7 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 		deliveryConfig,
 		s.Logger,
 	)
+	deliveryService.users = repos.User
 
 	services := &Services{
 		Job:          s.Job,

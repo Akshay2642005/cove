@@ -96,8 +96,8 @@ func createEndpointAt(t *testing.T, env *serviceEnv, owner string, enabled bool,
 			}
 		}
 		if found == uuid.Nil {
-			project, err := env.repos.Project.CreateWithLimit(context.Background(), user.ID, owner, 20)
-			require.NoError(t, err)
+			project, createErr := env.repos.Project.CreateWithLimit(context.Background(), user.ID, owner, 20)
+			require.NoError(t, createErr)
 			found = project.ID
 		}
 		pid = found

@@ -99,7 +99,7 @@ func TestClient_RejectsValidationError(t *testing.T) {
 
 	_, err := client.Deliver(context.Background(), webhook.Request{URL: "https://example.com", Body: []byte(`{}`)})
 	require.Error(t, err)
-	assert.True(t, errors.Is(err, webhook.ErrDestinationRejected))
+	assert.ErrorIs(t, err, webhook.ErrDestinationRejected)
 }
 
 func TestClient_RejectsAtConnectionTime(t *testing.T) {

@@ -104,27 +104,27 @@ func (d *OutboxDispatcher) tick(ctx context.Context) {
 	for i := range messages {
 		message := messages[i]
 
-		task, err := job.NewDeliveryTask(message.AggregateID, d.cfg.Timeout)
-		if err != nil {
-			d.logger.Error().Err(err).
+		task, taskErr := job.NewDeliveryTask(message.AggregateID, d.cfg.Timeout)
+		if taskErr != nil {
+			d.logger.Error().Err(taskErr).
 				Str("outbox_id", message.ID.String()).
 				Str("delivery_id", message.AggregateID.String()).
 				Msg("Failed to build delivery task")
-			d.reschedule(ctx, &message, err)
+			d.reschedule(ctx, &message, taskErr)
 			continue
 		}
 
-		if _, err := d.jobs.Client.EnqueueContext(ctx, task); err != nil {
-			d.logger.Error().Err(err).
+		if _, enqueueErr := d.jobs.Client.EnqueueContext(ctx, task); enqueueErr != nil {
+			d.logger.Error().Err(enqueueErr).
 				Str("outbox_id", message.ID.String()).
 				Str("delivery_id", message.AggregateID.String()).
 				Msg("Failed to enqueue delivery task")
-			d.reschedule(ctx, &message, err)
+			d.reschedule(ctx, &message, enqueueErr)
 			continue
 		}
 
-		if err := d.outbox.MarkDispatched(ctx, message.ID); err != nil {
-			d.logger.Error().Err(err).
+		if markErr := d.outbox.MarkDispatched(ctx, message.ID); markErr != nil {
+			d.logger.Error().Err(markErr).
 				Str("outbox_id", message.ID.String()).
 				Msg("Failed to mark outbox message dispatched")
 		}
@@ -142,7 +142,7 @@ func (d *OutboxDispatcher) reschedule(ctx context.Context, message *model.Outbox
 
 func (d *OutboxDispatcher) dispatchBackoff(attempts int) time.Duration {
 	delay := d.cfg.InitialBackoff
-	for i := 0; i < attempts; i++ {
+	for range attempts {
 		delay *= 2
 		if delay >= d.cfg.MaxBackoff {
 			return d.cfg.MaxBackoff

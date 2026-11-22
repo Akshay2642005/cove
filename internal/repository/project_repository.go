@@ -89,13 +89,13 @@ func (r *ProjectRepository) ListByUser(ctx context.Context, userID uuid.UUID) ([
 	projects := make([]model.Project, 0)
 	for rows.Next() {
 		var p model.Project
-		if err := rows.Scan(&p.ID, &p.UserID, &p.Name, &p.CreatedAt, &p.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scan project: %w", err)
+		if scanErr := rows.Scan(&p.ID, &p.UserID, &p.Name, &p.CreatedAt, &p.UpdatedAt); scanErr != nil {
+			return nil, fmt.Errorf("scan project: %w", scanErr)
 		}
 		projects = append(projects, p)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate projects: %w", err)
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("iterate projects: %w", rowsErr)
 	}
 	return projects, nil
 }

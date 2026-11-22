@@ -85,6 +85,7 @@ Webhook delivery is asynchronous and database driven.
 4. Every attempt is written to `delivery_attempts`.
 5. The delivery becomes `delivered`, `retry_scheduled`, or `failed`. Retries are scheduled by inserting a new outbox message at `next_attempt_at`; Asynq task retries are disabled.
 6. Stale `processing` deliveries are recovered after the configured lease expires.
+7. Failed deliveries remain immutable and can be replayed manually. Replay creates a new pending delivery, a new outbox message and an append only `delivery_replays` audit row; the original delivery and its attempts are unchanged. Replay attempts are marked `is_replay = true`.
 
 Delivery is at least once. A crash between sending a request and recording the attempt can produce a duplicate request. The destination should treat `X-HookRelay-Delivery` as the idempotency key.
 

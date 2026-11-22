@@ -60,5 +60,8 @@ func NewRouter(s *server.Server, h *handler.Handlers) *echo.Echo {
 	// register api key routes
 	registerAPIKeyRoutes(api, s, h)
 
+	// register delivery routes
+	registerDeliveryRoutes(api, s, h)
+
 	return router
 }

@@ -116,12 +116,12 @@ func (c *Client) Deliver(ctx context.Context, req Request) (Response, error) {
 	started := time.Now()
 
 	if err := c.validate(ctx, req.URL); err != nil {
-		return Response{Duration: time.Since(started)}, fmt.Errorf("%w: %v", ErrDestinationRejected, err)
+		return Response{Duration: time.Since(started)}, fmt.Errorf("%w: %w", ErrDestinationRejected, err)
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, req.URL, nil)
 	if err != nil {
-		return Response{Duration: time.Since(started)}, fmt.Errorf("%w: %v", ErrDestinationRejected, err)
+		return Response{Duration: time.Since(started)}, fmt.Errorf("%w: %w", ErrDestinationRejected, err)
 	}
 	for key, values := range req.Headers {
 		for _, value := range values {
