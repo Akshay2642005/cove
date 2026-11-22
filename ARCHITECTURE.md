@@ -75,6 +75,21 @@ A typical request flows through the system as follows:
 5. **Repository** → Database operations
 6. **Response** → Flows back through layers with proper error handling
 
+## Delivery Pipeline
+
+Webhook delivery is asynchronous and database driven.
+
+1. Event ingestion commits the event, one `pending` delivery per matching enabled endpoint, and one outbox message per delivery in a single transaction.
+2. The outbox dispatcher claims due messages with `FOR UPDATE SKIP LOCKED` and enqueues a `delivery:deliver` task on the Asynq `deliveries` queue.
+3. The worker claims the delivery atomically, decrypts the endpoint secret, signs the event payload, and sends the HTTP request.
+4. Every attempt is written to `delivery_attempts`.
+5. The delivery becomes `delivered`, `retry_scheduled`, or `failed`. Retries are scheduled by inserting a new outbox message at `next_attempt_at`; Asynq task retries are disabled.
+6. Stale `processing` deliveries are recovered after the configured lease expires.
+
+Delivery is at least once. A crash between sending a request and recording the attempt can produce a duplicate request. The destination should treat `X-HookRelay-Delivery` as the idempotency key.
+
+The database is the source of truth. Asynq is only task transport.
+
 ## Key Design Principles
 
 ### 1. Layered Architecture

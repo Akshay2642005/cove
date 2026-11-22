@@ -38,15 +38,6 @@ func New(cfg *config.Config, logger *zerolog.Logger) (*Server, error) {
 	jobService := job.NewJobService(logger, cfg)
 	jobService.InitHandlers(cfg, logger)
 
-	// Start job server in the background. asynq Server.Start is blocking, so it
-	// must not run on the startup path or the HTTP server would never start.
-	// (Source started it synchronously, which hangs `task run`.)
-	go func() {
-		if startErr := jobService.Start(); startErr != nil {
-			logger.Error().Err(startErr).Msg("job server failed to start")
-		}
-	}()
-
 	server := &Server{
 		Config: cfg,
 		Logger: logger,
@@ -83,9 +74,9 @@ func (s *Server) Start() error {
 
 // Shutdown performs an ordered graceful shutdown:
 // 1. Stop accepting new HTTP connections and drain in-flight requests
-// 2. Close database connection pool
-// 3. Close Redis cache
-// 4. Stop background jobs
+// 2. Stop background jobs so no worker uses the database after it closes
+// 3. Close database connection pool
+// 4. Close Redis cache
 func (s *Server) Shutdown(ctx context.Context) error {
 	s.Logger.Info().Msg("shutdown initiated")
 
@@ -101,7 +92,14 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 	s.Logger.Info().Msg("HTTP connections drained")
 
-	// Step 2: Close database
+	// Step 2: Stop background jobs before closing the database
+	if s.Job != nil {
+		s.Logger.Info().Msg("stopping background jobs")
+		s.Job.Stop()
+		s.Logger.Info().Msg("background jobs stopped")
+	}
+
+	// Step 3: Close database
 	s.Logger.Info().Msg("closing database connections")
 	if err := s.DB.Close(); err != nil {
 		s.Logger.Error().Err(err).Msg("failed to close database")
@@ -109,7 +107,7 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	}
 	s.Logger.Info().Msg("database connections closed")
 
-	// Step 3: Close Redis cache
+	// Step 4: Close Redis cache
 	if s.Cache != nil {
 		s.Logger.Info().Msg("closing Redis cache")
 		if err := s.Cache.Close(); err != nil {
@@ -117,13 +115,6 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		} else {
 			s.Logger.Info().Msg("Redis cache closed")
 		}
-	}
-
-	// Step 4: Stop background jobs
-	if s.Job != nil {
-		s.Logger.Info().Msg("stopping background jobs")
-		s.Job.Stop()
-		s.Logger.Info().Msg("background jobs stopped")
 	}
 
 	s.Logger.Info().Msg("shutdown complete")

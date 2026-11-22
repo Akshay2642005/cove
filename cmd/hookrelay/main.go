@@ -66,6 +66,18 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 
+	// Register the delivery executor before the job server starts, so the
+	// Asynq worker can dispatch delivery tasks. The job server blocks.
+	services.Job.RegisterDeliveryExecutor(services.Delivery)
+	go func() {
+		if startErr := services.Job.Start(); startErr != nil {
+			log.Error().Err(startErr).Msg("job server failed to start")
+		}
+	}()
+
+	// Start the transactional outbox dispatcher.
+	services.Outbox.Start(ctx)
+
 	// Start server
 	go func() {
 		if err = srv.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -86,7 +98,11 @@ func main() {
 		log.Warn().Err(shutdownErr).Msg("failed to shutdown OpenTelemetry")
 	}
 
-	// Shutdown server (ordered: HTTP drain → DB → cache → jobs)
+	// Stop the outbox dispatcher before the HTTP server drains and the
+	// database closes, so no new delivery work is scheduled during shutdown.
+	services.Outbox.Stop()
+
+	// Shutdown server (ordered: HTTP drain → jobs → DB → cache)
 	if err = srv.Shutdown(shutdownCtx); err != nil {
 		log.Fatal().Err(err).Msg("server forced to shutdown")
 	}

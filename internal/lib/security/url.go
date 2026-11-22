@@ -50,7 +50,7 @@ func ValidateDestinationURL(ctx context.Context, raw string) error {
 		return errors.New("url host did not resolve")
 	}
 	for _, ipa := range ips {
-		if isProhibitedIP(ipa.IP) {
+		if IsProhibitedIP(ipa.IP) {
 			return errors.New("destination resolves to a prohibited address")
 		}
 	}
@@ -58,7 +58,9 @@ func ValidateDestinationURL(ctx context.Context, raw string) error {
 	return nil
 }
 
-func isProhibitedIP(ip net.IP) bool {
+// IsProhibitedIP reports whether an IP address must not be used as a webhook
+// destination. Delivery code calls it again at connection time.
+func IsProhibitedIP(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
 		return true

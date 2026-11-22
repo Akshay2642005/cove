@@ -1,8 +1,11 @@
 package job
 
 import (
+	"context"
+	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"github.com/rs/zerolog"
 
@@ -10,11 +13,18 @@ import (
 	"backend/internal/lib/email"
 )
 
+// DeliveryExecutor performs one persisted delivery attempt. The service layer
+// implements it; the job package owns only transport concerns.
+type DeliveryExecutor interface {
+	ExecuteDelivery(ctx context.Context, deliveryID uuid.UUID) error
+}
+
 type JobService struct {
-	Client      *asynq.Client
-	server      *asynq.Server
-	logger      *zerolog.Logger
-	emailClient *email.Client
+	Client           *asynq.Client
+	server           *asynq.Server
+	logger           *zerolog.Logger
+	emailClient      *email.Client
+	deliveryExecutor DeliveryExecutor
 }
 
 // zerologLogger adapts the app's zerolog logger to asynq's Logger interface so
@@ -50,9 +60,10 @@ func NewJobService(logger *zerolog.Logger, cfg *config.Config) *JobService {
 		asynq.Config{
 			Concurrency: 10,
 			Queues: map[string]int{
-				"critical": 6, // Higher priority queue for important emails
-				"default":  3, // Default priority for most emails
-				"low":      1, // Lower priority for non-urgent emails
+				"critical":    6, // Higher priority queue for important emails
+				"default":     3, // Default priority for most emails
+				"low":         1, // Lower priority for non-urgent emails
+				DeliveryQueue: 6, // Webhook delivery attempts
 			},
 			Logger: &zerologLogger{log: logger},
 		},
@@ -65,10 +76,20 @@ func NewJobService(logger *zerolog.Logger, cfg *config.Config) *JobService {
 	}
 }
 
+// RegisterDeliveryExecutor wires the delivery service into the job server.
+func (j *JobService) RegisterDeliveryExecutor(executor DeliveryExecutor) {
+	j.deliveryExecutor = executor
+}
+
 func (j *JobService) Start() error {
+	if j.deliveryExecutor == nil {
+		return errors.New("delivery executor is not registered")
+	}
+
 	// Register task handlers
 	mux := asynq.NewServeMux()
 	mux.HandleFunc(TaskWelcome, j.handleWelcomeEmailTask)
+	mux.HandleFunc(TaskDeliver, j.handleDeliveryTask)
 
 	j.logger.Info().Msg("Starting background job server")
 	if err := j.server.Start(mux); err != nil {

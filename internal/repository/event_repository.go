@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -187,13 +188,30 @@ func (r *EventRepository) CreateWithDeliveries(ctx context.Context, event *model
 
 		now := time.Now().UTC()
 		for _, endpointID := range endpointIDs {
+			deliveryID := uuid.New()
 			_, insertErr := tx.Exec(ctx,
 				`INSERT INTO deliveries (id, event_id, endpoint_id, status, created_at, updated_at)
 				 VALUES ($1, $2, $3, $4, $5, $5)`,
-				uuid.New(), event.ID, endpointID, model.DeliveryStatusPending, now,
+				deliveryID, event.ID, endpointID, model.DeliveryStatusPending, now,
 			)
 			if insertErr != nil {
 				return fmt.Errorf("insert delivery: %w", insertErr)
+			}
+
+			payload, marshalErr := json.Marshal(model.OutboxDeliveryPayload{DeliveryID: deliveryID.String()})
+			if marshalErr != nil {
+				return fmt.Errorf("marshal outbox payload: %w", marshalErr)
+			}
+			_, insertErr = tx.Exec(ctx,
+				`INSERT INTO outbox_messages (
+					id, aggregate_id, message_type, payload, status, attempts,
+					available_at, created_at
+				 ) VALUES ($1, $2, $3, $4::jsonb, $5, 0, $6, $6)`,
+				uuid.New(), deliveryID, model.OutboxMessageDeliveryRequested,
+				string(payload), model.OutboxStatusPending, now,
+			)
+			if insertErr != nil {
+				return fmt.Errorf("insert outbox message: %w", insertErr)
 			}
 		}
 

@@ -440,10 +440,13 @@ The response is `202 Accepted`:
 }
 ```
 
-Acceptance means the event and one `pending` delivery record per matching
-enabled endpoint were committed in one database transaction. It does not
-mean a webhook has been sent: Phase 02 does not dispatch or execute
-deliveries, so the records stay `pending` until the delivery engine lands.
+Acceptance means the event, one `pending` delivery record per matching
+enabled endpoint, and one outbox message per delivery were committed in one
+database transaction. It does not mean a webhook has been sent immediately:
+the outbox dispatcher hands each delivery to the worker queue, and the
+delivery worker performs the signed HTTP request, records the attempt, and
+either marks the delivery `delivered`, schedules a retry, or marks it
+`failed`. See [Delivery pipeline](#delivery-pipeline) for the full flow.
 
 ### Idempotency
 

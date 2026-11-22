@@ -10,6 +10,7 @@ type Repositories struct {
 	Event        *EventRepository
 	Subscription *SubscriptionRepository
 	Delivery     *DeliveryRepository
+	Outbox       *OutboxRepository
 }
 
 func NewRepositories(s *server.Server) *Repositories {
@@ -21,5 +22,6 @@ func NewRepositories(s *server.Server) *Repositories {
 		Event:        NewEventRepository(s.DB.Pool),
 		Subscription: NewSubscriptionRepository(s.DB.Pool),
 		Delivery:     NewDeliveryRepository(s.DB.Pool),
+		Outbox:       NewOutboxRepository(s.DB.Pool),
 	}
 }

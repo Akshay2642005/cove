@@ -22,12 +22,29 @@ const (
 
 // Delivery links an event to an endpoint that must receive it.
 type Delivery struct {
-	ID         uuid.UUID `json:"id" db:"id"`
-	EventID    uuid.UUID `json:"event_id" db:"event_id"`
-	EndpointID uuid.UUID `json:"endpoint_id" db:"endpoint_id"`
-	Status     string    `json:"status" db:"status"`
-	CreatedAt  time.Time `json:"created_at" db:"created_at"`
-	UpdatedAt  time.Time `json:"updated_at" db:"updated_at"`
+	ID               uuid.UUID  `json:"id" db:"id"`
+	EventID          uuid.UUID  `json:"event_id" db:"event_id"`
+	EndpointID       uuid.UUID  `json:"endpoint_id" db:"endpoint_id"`
+	Status           string     `json:"status" db:"status"`
+	Attempts         int        `json:"attempts" db:"attempts"`
+	NextAttemptAt    *time.Time `json:"next_attempt_at,omitempty" db:"next_attempt_at"`
+	LastResponseCode *int       `json:"last_response_code,omitempty" db:"last_response_code"`
+	LastError        *string    `json:"last_error,omitempty" db:"last_error"`
+	DeliveredAt      *time.Time `json:"delivered_at,omitempty" db:"delivered_at"`
+	CreatedAt        time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at" db:"updated_at"`
+}
+
+// DeliveryAttempt is an immutable record of a single delivery attempt.
+type DeliveryAttempt struct {
+	ID             uuid.UUID `json:"id" db:"id"`
+	DeliveryID     uuid.UUID `json:"delivery_id" db:"delivery_id"`
+	AttemptNumber  int       `json:"attempt_number" db:"attempt_number"`
+	ResponseStatus *int      `json:"response_status,omitempty" db:"response_status"`
+	ResponseBody   *string   `json:"response_body,omitempty" db:"response_body"`
+	DurationMS     int       `json:"duration_ms" db:"duration_ms"`
+	Error          *string   `json:"error,omitempty" db:"error"`
+	AttemptedAt    time.Time `json:"attempted_at" db:"attempted_at"`
 }
 
 // DeliverySummaryResponse describes a delivery attached to an event.

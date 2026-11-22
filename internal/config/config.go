@@ -20,6 +20,7 @@ type Config struct {
 	Auth          AuthConfig           `koanf:"auth" validate:"required"`
 	Redis         RedisConfig          `koanf:"redis" validate:"required"`
 	Integration   IntegrationConfig    `koanf:"integration" validate:"required"`
+	Delivery      DeliveryConfig       `koanf:"delivery"`
 	Observability *ObservabilityConfig `koanf:"observability"`
 }
 
@@ -151,6 +152,78 @@ type AuthConfig struct {
 	EncryptionKey string `koanf:"encryption_key" validate:"required"`
 }
 
+// DeliveryConfig controls outbound webhook delivery and retry behaviour.
+type DeliveryConfig struct {
+	Timeout             time.Duration `koanf:"timeout"`
+	ConnectTimeout      time.Duration `koanf:"connect_timeout"`
+	MaxAttempts         int           `koanf:"max_attempts"`
+	InitialBackoff      time.Duration `koanf:"initial_backoff"`
+	MaxBackoff          time.Duration `koanf:"max_backoff"`
+	BackoffMultiplier   float64       `koanf:"backoff_multiplier"`
+	DispatcherInterval  time.Duration `koanf:"dispatcher_interval"`
+	DispatcherBatchSize int           `koanf:"dispatcher_batch_size"`
+	MaxResponseBytes    int64         `koanf:"max_response_bytes"`
+	ProcessingLease     time.Duration `koanf:"processing_lease"`
+	UserAgent           string        `koanf:"user_agent"`
+}
+
+// DefaultDeliveryConfig returns the documented delivery defaults.
+func DefaultDeliveryConfig() DeliveryConfig {
+	return DeliveryConfig{
+		Timeout:             10 * time.Second,
+		ConnectTimeout:      5 * time.Second,
+		MaxAttempts:         8,
+		InitialBackoff:      5 * time.Second,
+		MaxBackoff:          time.Hour,
+		BackoffMultiplier:   2,
+		DispatcherInterval:  time.Second,
+		DispatcherBatchSize: 50,
+		MaxResponseBytes:    64 << 10,
+		ProcessingLease:     time.Minute,
+		UserAgent:           "HookRelay/1.0",
+	}
+}
+
+// NormalizeDeliveryConfig fills unset fields with their defaults. It is safe to
+// call on a config assembled outside LoadConfig, such as tests.
+func NormalizeDeliveryConfig(cfg DeliveryConfig) DeliveryConfig {
+	def := DefaultDeliveryConfig()
+	if cfg.Timeout == 0 {
+		cfg.Timeout = def.Timeout
+	}
+	if cfg.ConnectTimeout == 0 {
+		cfg.ConnectTimeout = def.ConnectTimeout
+	}
+	if cfg.MaxAttempts == 0 {
+		cfg.MaxAttempts = def.MaxAttempts
+	}
+	if cfg.InitialBackoff == 0 {
+		cfg.InitialBackoff = def.InitialBackoff
+	}
+	if cfg.MaxBackoff == 0 {
+		cfg.MaxBackoff = def.MaxBackoff
+	}
+	if cfg.BackoffMultiplier == 0 {
+		cfg.BackoffMultiplier = def.BackoffMultiplier
+	}
+	if cfg.DispatcherInterval == 0 {
+		cfg.DispatcherInterval = def.DispatcherInterval
+	}
+	if cfg.DispatcherBatchSize == 0 {
+		cfg.DispatcherBatchSize = def.DispatcherBatchSize
+	}
+	if cfg.MaxResponseBytes == 0 {
+		cfg.MaxResponseBytes = def.MaxResponseBytes
+	}
+	if cfg.ProcessingLease == 0 {
+		cfg.ProcessingLease = def.ProcessingLease
+	}
+	if cfg.UserAgent == "" {
+		cfg.UserAgent = def.UserAgent
+	}
+	return cfg
+}
+
 func LoadConfig() (*Config, error) {
 	logger := zerolog.New(zerolog.ConsoleWriter{Out: os.Stderr}).With().Timestamp().Logger()
 
@@ -187,6 +260,9 @@ func LoadConfig() (*Config, error) {
 	// Merge Redis defaults for any unset fields.
 	mergeRedisWithDefaults(&mainConfig.Redis, DefaultRedisConfig())
 
+	// Merge delivery defaults for any unset fields.
+	mainConfig.Delivery = NormalizeDeliveryConfig(mainConfig.Delivery)
+
 	if validateErr := validateConfig(mainConfig); validateErr != nil {
 		logger.Error().Err(validateErr).Msg("config validation failed")
 		return nil, validateErr
@@ -211,6 +287,44 @@ func validateConfig(cfg *Config) error {
 		return fmt.Errorf("redis.mode must be one of: single, cluster, sentinel; got %q", cfg.Redis.Mode)
 	}
 
+	if err := validateDeliveryConfig(cfg.Delivery); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func validateDeliveryConfig(cfg DeliveryConfig) error {
+	if cfg.Timeout <= 0 {
+		return fmt.Errorf("delivery.timeout must be greater than zero")
+	}
+	if cfg.ConnectTimeout <= 0 {
+		return fmt.Errorf("delivery.connect_timeout must be greater than zero")
+	}
+	if cfg.MaxAttempts < 1 || cfg.MaxAttempts > 20 {
+		return fmt.Errorf("delivery.max_attempts must be between 1 and 20")
+	}
+	if cfg.InitialBackoff <= 0 {
+		return fmt.Errorf("delivery.initial_backoff must be greater than zero")
+	}
+	if cfg.MaxBackoff < cfg.InitialBackoff {
+		return fmt.Errorf("delivery.max_backoff must be greater than or equal to delivery.initial_backoff")
+	}
+	if cfg.BackoffMultiplier < 1 {
+		return fmt.Errorf("delivery.backoff_multiplier must be at least 1")
+	}
+	if cfg.DispatcherInterval <= 0 {
+		return fmt.Errorf("delivery.dispatcher_interval must be greater than zero")
+	}
+	if cfg.DispatcherBatchSize < 1 || cfg.DispatcherBatchSize > 500 {
+		return fmt.Errorf("delivery.dispatcher_batch_size must be between 1 and 500")
+	}
+	if cfg.MaxResponseBytes < 1024 || cfg.MaxResponseBytes > 1<<20 {
+		return fmt.Errorf("delivery.max_response_bytes must be between 1 KiB and 1 MiB")
+	}
+	if cfg.ProcessingLease <= cfg.Timeout {
+		return fmt.Errorf("delivery.processing_lease must be greater than delivery.timeout")
+	}
 	return nil
 }
 

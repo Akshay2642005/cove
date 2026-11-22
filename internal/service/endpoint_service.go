@@ -189,3 +189,8 @@ func (s *EndpointService) RotateSecret(ctx context.Context, id uuid.UUID) (strin
 	}
 	return secret, nil
 }
+
+// DecryptSecret decrypts an endpoint signing secret for delivery signing.
+func (s *EndpointService) DecryptSecret(ciphertext []byte) (string, error) {
+	return security.DecryptSecret(ciphertext, s.keyBytes)
+}

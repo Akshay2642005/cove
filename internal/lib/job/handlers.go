@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"github.com/rs/zerolog"
 
@@ -47,5 +48,34 @@ func (j *JobService) handleWelcomeEmailTask(ctx context.Context, t *asynq.Task) 
 		Str("type", "welcome").
 		Str("to", p.To).
 		Msg("Successfully sent welcome email")
+	return nil
+}
+
+func (j *JobService) handleDeliveryTask(ctx context.Context, t *asynq.Task) error {
+	ctx, rawPayload := ExtractMetadata(ctx, t)
+
+	var p DeliveryPayload
+	if err := json.Unmarshal(rawPayload, &p); err != nil {
+		return fmt.Errorf("failed to unmarshal delivery payload: %w", err)
+	}
+
+	deliveryID, err := uuid.Parse(p.DeliveryID)
+	if err != nil {
+		return fmt.Errorf("invalid delivery id: %w", err)
+	}
+
+	if j.deliveryExecutor == nil {
+		return fmt.Errorf("delivery executor is not registered")
+	}
+
+	if err := j.deliveryExecutor.ExecuteDelivery(ctx, deliveryID); err != nil {
+		j.logger.Error().
+			Str("type", "delivery").
+			Str("delivery_id", deliveryID.String()).
+			Err(err).
+			Msg("Delivery attempt failed to persist")
+		return err
+	}
+
 	return nil
 }
