@@ -1,14 +1,25 @@
-# Cove
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
+    <img src="assets/logo-light.svg" alt="Cove" width="72" height="72" />
+  </picture>
+</p>
 
-[![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](https://go.dev)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Build](https://img.shields.io/badge/build-passing-brightgreen)](#)
-[![Postgres](https://img.shields.io/badge/Postgres-16-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)](https://redis.io)
+<h1 align="center">Cove</h1>
 
-> **Reliable, developer-first webhook delivery.** Publish an event once. Cove handles
-> retries, HMAC-SHA256 signatures, idempotency, replay, and a complete delivery
-> history you can audit at any time.
+<p align="center">
+  <strong>Reliable, developer-first webhook delivery.</strong><br />
+  Publish an event once. Cove handles retries, HMAC-SHA256 signatures,
+  idempotency, replay, and a complete delivery history you can audit at any time.
+</p>
+
+<p align="center">
+  <a href="https://go.dev"><img src="https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white" alt="Go" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="#"><img src="https://img.shields.io/badge/build-passing-brightgreen" alt="Build" /></a>
+  <a href="https://www.postgresql.org"><img src="https://img.shields.io/badge/Postgres-16-336791?logo=postgresql&logoColor=white" alt="Postgres" /></a>
+  <a href="https://redis.io"><img src="https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white" alt="Redis" /></a>
+</p>
 
 Cove is a production-grade webhook delivery platform: a signed ingestion API,
 a transactional outbox, an asynchronous delivery engine with exponential
