@@ -1,10 +1,9 @@
 "use client";
 
 import type * as React from "react";
-import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Menu } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,7 +19,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Logo } from "@/app/components/logo";
-import { ThemeToggle } from "@/app/components/theme-toggle";
 
 const productLinks = [
   { label: "Delivery lifecycle", href: "#lifecycle" },
@@ -45,112 +43,108 @@ function GitHubIcon(props: React.SVGProps<SVGSVGElement>) {
 }
 
 export function Header() {
-
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1152px] items-center justify-between px-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <Logo className="size-8" />
-            <span className="text-[15px] font-semibold tracking-tight">
-              Cove
-            </span>
-          </Link>
+        <Link href="/" className="flex items-center gap-2.5">
+          <Logo className="size-8" />
+          <span className="text-[15px] font-semibold tracking-tight">Cove</span>
+        </Link>
 
-          <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-1 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none">
-                Product
-                <ChevronDown className="size-3.5" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-60">
-                {productLinks.map((link) => (
-                  <DropdownMenuItem
-                    key={link.href}
-                    render={<Link href={link.href} />}
+        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none">
+              Product
+              <ChevronDown className="size-3.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="center" className="w-60">
+              {productLinks.map((link) => (
+                <DropdownMenuItem
+                  key={link.href}
+                  render={<Link href={link.href} />}
+                >
+                  {link.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <a
+            href="https://github.com/Akshay2642005/cove"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Cove on GitHub"
+            className="hidden size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground md:flex"
+          >
+            <GitHubIcon className="size-4" />
+          </a>
+          <Link
+            href="#integrate"
+            className={buttonVariants({ variant: "pill", size: "lg" })}
+          >
+            Get started
+          </Link>
+          <Sheet>
+            <SheetTrigger
+              aria-label="Open menu"
+              className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+            >
+              <Menu className="size-4" />
+            </SheetTrigger>
+            <SheetContent side="right" className="w-80 gap-0">
+              <SheetHeader className="border-b border-border">
+                <SheetTitle>
+                  <span className="flex items-center gap-2.5">
+                    <Logo className="size-7" />
+                    Cove
+                  </span>
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Navigation menu
+                </SheetDescription>
+              </SheetHeader>
+              <nav className="flex flex-col gap-1 p-4">
+                {allLinks.map((link, i) => (
+                  <Link
+                    key={`${link.label}-${link.href}-${i}`}
+                    href={link.href}
+                    className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     {link.label}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <a
-              href="https://github.com/cove/cove"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Cove on GitHub"
-              className="hidden size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground md:flex"
-            >
-              <GitHubIcon className="size-4" />
-            </a>
-            <ThemeToggle />
-            <Link
-              href="#integrate"
-              className={buttonVariants({ variant: "pill", size: "lg" })}
-            >
-              Get started
-            </Link>
-            <Sheet>
-              <SheetTrigger
-                aria-label="Open menu"
-                className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground lg:hidden"
-              >
-                <Menu className="size-4" />
-              </SheetTrigger>
-              <SheetContent side="right" className="w-80 gap-0">
-                <SheetHeader className="border-b border-border">
-                  <SheetTitle>
-                    <span className="flex items-center gap-2.5">
-                      <Logo className="size-7" />
-                      Cove
-                    </span>
-                  </SheetTitle>
-                  <SheetDescription className="sr-only">
-                    Navigation menu
-                  </SheetDescription>
-                </SheetHeader>
-                <nav className="flex flex-col gap-1 p-4">
-                  {allLinks.map((link, i) => (
-                    <Link
-                      key={`${link.label}-${link.href}-${i}`}
-                      href={link.href}
-                      className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      {link.label}
-                    </Link>
-                  ))}
-                </nav>
-                <div className="mt-auto flex flex-col gap-2 border-t border-border p-4">
-                  <Link
-                    href="#integrate"
-                    className={buttonVariants({ variant: "pill" })}
-                  >
-                    Get started
                   </Link>
-                  <a
-                    href="https://github.com/cove/cove"
-                    target="_blank"
-                    rel="noreferrer"
-                    className={buttonVariants({ variant: "outline-pill" })}
-                  >
-                    GitHub
-                  </a>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+                ))}
+              </nav>
+              <div className="mt-auto flex flex-col gap-2 border-t border-border p-4">
+                <Link
+                  href="#integrate"
+                  className={buttonVariants({ variant: "pill" })}
+                >
+                  Get started
+                </Link>
+                <a
+                  href="https://github.com/Akshay2642005/cove"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={buttonVariants({ variant: "outline-pill" })}
+                >
+                  GitHub
+                </a>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
-      </header>
+      </div>
+    </header>
   );
 }

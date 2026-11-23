@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
@@ -96,14 +96,15 @@
   --chart-5: #8c8676;
 }
 
-.dark {
+@media (prefers-color-scheme: dark) {
+  :root {
   --background: #0c0b0a;
   --foreground: #f6f5f4;
   --card: #141211;
   --card-foreground: #f6f5f4;
   --popover: #141211;
   --popover-foreground: #f6f5f4;
-  --primary: #2dd4bf;
+  --primary: #14b8a6;
   --primary-foreground: #05201c;
   --secondary: #1d1a19;
   --secondary-foreground: #c8c5c2;
@@ -114,7 +115,7 @@
   --destructive: #f87171;
   --border: #242120;
   --input: #242120;
-  --ring: #2dd4bf;
+  --ring: #14b8a6;
   --hr-green: #34d399;
   --hr-amber: #f59e0b;
   --hr-red: #f87171;
@@ -124,17 +125,18 @@
   --radius: 0.5rem;
   --sidebar: #141211;
   --sidebar-foreground: #f6f5f4;
-  --sidebar-primary: #2dd4bf;
+  --sidebar-primary: #14b8a6;
   --sidebar-primary-foreground: #05201c;
   --sidebar-accent: #1d1a19;
   --sidebar-accent-foreground: #f6f5f4;
   --sidebar-border: #242120;
-  --sidebar-ring: #2dd4bf;
-  --chart-1: #2dd4bf;
+  --sidebar-ring: #14b8a6;
+  --chart-1: #14b8a6;
   --chart-2: #34d399;
   --chart-3: #f59e0b;
   --chart-4: #f87171;
   --chart-5: #777472;
+  }
 }
 
 @layer base {

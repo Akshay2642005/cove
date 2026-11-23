@@ -6,8 +6,8 @@ import { CornerMarks } from "@/app/components/corner-marks";
 
 /* --- hero artwork: isometric outbox -> queue -> endpoint --------------- */
 
-const TEAL = "#0f766e";
-const GRID = "#d9cfb9";
+const TEAL = "var(--primary)";
+const GRID = "var(--hr-grid)";
 
 const O = { x: 270, y: 320 }; // cube base centre
 const w = 112;
@@ -98,7 +98,7 @@ function Node({
         cx={cx}
         cy={cy}
         r={r}
-        fill="#f6f1e5"
+        fill="var(--background)"
         stroke={TEAL}
         strokeWidth="1.5"
         className="node-pulse"
@@ -280,7 +280,7 @@ function HeroArt() {
       </g>
 
       {/* labels */}
-      <g fontFamily="var(--font-plex-mono)" fontSize="10" letterSpacing="1.6" fill="#8c8676">
+      <g fontFamily="var(--font-plex-mono)" fontSize="10" letterSpacing="1.6" fill="var(--hr-dim)">
         <text x={queue.x} y={queue.y - 18} textAnchor="middle">
           QUEUE
         </text>
