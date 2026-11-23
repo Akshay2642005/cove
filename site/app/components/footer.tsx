@@ -8,7 +8,6 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
       { label: "Delivery", href: "#pipeline" },
       { label: "Signing", href: "#security" },
       { label: "Replay", href: "#lifecycle" },
-      { label: "Pricing", href: "#" },
     ],
   },
   {
@@ -16,22 +15,16 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: "Docs", href: "#integrate" },
       { label: "API reference", href: "#integrate" },
-      { label: "Status", href: "#" },
-      { label: "GitHub", href: "https://github.com/cove/cove" },
+      { label: "GitHub", href: "https://github.com/<org>/cove" },
     ],
   },
   {
-    title: "Company",
+    title: "Project",
     links: [
       { label: "Blog", href: "#blog" },
-      { label: "Contact", href: "#" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy", href: "#" },
-      { label: "Terms", href: "#" },
+      { label: "Contributing", href: "https://github.com/<org>/cove/blob/main/CONTRIBUTING.md" },
+      { label: "Changelog", href: "https://github.com/<org>/cove/releases" },
+      { label: "License", href: "https://github.com/<org>/cove/blob/main/LICENSE" },
     ],
   },
 ];
@@ -60,11 +53,11 @@ export function Footer() {
           <div className="flex items-center gap-2.5">
             <Logo className="size-6" />
             <span className="text-sm text-muted-foreground">
-              © 2026 Cove
+              © 2026 Cove contributors
             </span>
           </div>
           <p className="font-mono text-xs text-muted-foreground">
-            Reliable webhook delivery · MIT licensed · API v1
+            Open source · MIT licensed · API v1
           </p>
         </div>
       </div>
