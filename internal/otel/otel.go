@@ -57,9 +57,9 @@ func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName stri
 		if cfg.Tracing.Insecure {
 			opts = append(opts, otlptracegrpc.WithInsecure())
 		}
-		exporter, err := otlptrace.New(ctx, otlptracegrpc.NewClient(opts...))
-		if err != nil {
-			return nil, fmt.Errorf("failed to create OTLP trace exporter: %w", err)
+		exporter, traceErr := otlptrace.New(ctx, otlptracegrpc.NewClient(opts...))
+		if traceErr != nil {
+			return nil, fmt.Errorf("failed to create OTLP trace exporter: %w", traceErr)
 		}
 		tp := sdktrace.NewTracerProvider(
 			sdktrace.WithBatcher(exporter,
@@ -80,9 +80,9 @@ func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName stri
 		if cfg.Metrics.Insecure {
 			opts = append(opts, otlpmetricgrpc.WithInsecure())
 		}
-		exporter, err := otlpmetricgrpc.New(ctx, opts...)
-		if err != nil {
-			return nil, fmt.Errorf("failed to create OTLP metric exporter: %w", err)
+		exporter, metricErr := otlpmetricgrpc.New(ctx, opts...)
+		if metricErr != nil {
+			return nil, fmt.Errorf("failed to create OTLP metric exporter: %w", metricErr)
 		}
 		interval := cfg.Metrics.Interval
 		if interval <= 0 {
@@ -101,8 +101,8 @@ func Init(ctx context.Context, cfg *config.ObservabilityConfig, serviceName stri
 	shutdown := func(ctx context.Context) error {
 		var errs []error
 		for _, s := range shutdowns {
-			if err := s(ctx); err != nil {
-				errs = append(errs, err)
+			if shutdownErr := s(ctx); shutdownErr != nil {
+				errs = append(errs, shutdownErr)
 			}
 		}
 		if len(errs) > 0 {
