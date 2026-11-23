@@ -9,30 +9,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CornerMarks } from "@/app/components/corner-marks";
+import { posts } from "@/lib/posts";
 
-const posts = [
-  {
-    tag: "Architecture",
-    date: "Nov 2026",
-    title: "Designing a transactional outbox",
-    excerpt:
-      "Why the database is the source of truth, Redis is only the transport, and a committed event can never be lost to a broker outage.",
-  },
-  {
-    tag: "Reliability",
-    date: "Nov 2026",
-    title: "Retry policies that don't melt your endpoint",
-    excerpt:
-      "Eight attempts, 5s → 1h, and jitter — how the backoff curve is chosen, and where queue retries and delivery retries stop overlapping.",
-  },
-  {
-    tag: "Security",
-    date: "Nov 2026",
-    title: "Validating destination URLs against SSRF",
-    excerpt:
-      "Scheme checks, DNS resolution, connection targets, redirects off — what it takes to safely fetch a URL a user gave you.",
-  },
-];
+
 
 export function BlogRow() {
   return (
@@ -49,7 +28,7 @@ export function BlogRow() {
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {posts.map((post) => (
-            <Link key={post.title} href="#" className="group block h-full">
+            <Link key={post.slug} href={`/blog/${post.slug}`} className="group block h-full">
               <Card className="h-full bg-card transition-colors group-hover:border-primary/40">
                 <CardHeader className="gap-3">
                   <div className="flex items-center gap-3">
@@ -74,6 +53,16 @@ export function BlogRow() {
               </Card>
             </Link>
           ))}
+        </div>
+
+        <div className="mt-8">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-1 font-mono text-xs text-primary transition-transform hover:translate-x-0.5"
+          >
+            All posts
+            <ArrowUpRight className="size-3.5" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>

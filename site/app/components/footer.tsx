@@ -15,16 +15,16 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: "Docs", href: "#integrate" },
       { label: "API reference", href: "#integrate" },
-      { label: "GitHub", href: "https://github.com/<org>/cove" },
+      { label: "GitHub", href: "https://github.com/Akshay2642005/cove" },
     ],
   },
   {
     title: "Project",
     links: [
-      { label: "Blog", href: "#blog" },
-      { label: "Contributing", href: "https://github.com/<org>/cove/blob/main/CONTRIBUTING.md" },
-      { label: "Changelog", href: "https://github.com/<org>/cove/releases" },
-      { label: "License", href: "https://github.com/<org>/cove/blob/main/LICENSE" },
+      { label: "Blog", href: "/blog" },
+      { label: "Contributing", href: "https://github.com/Akshay2642005/cove/blob/main/CONTRIBUTING.md" },
+      { label: "Changelog", href: "https://github.com/Akshay2642005/cove/releases" },
+      { label: "License", href: "https://github.com/Akshay2642005/cove/blob/main/LICENSE" },
     ],
   },
 ];
