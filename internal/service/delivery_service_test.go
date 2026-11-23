@@ -237,7 +237,13 @@ func TestDeliveryService_RecoverStaleProcessing(t *testing.T) {
 	endpoint := createEncryptedEndpoint(t, env, "https://example.com/webhook", "whsec_stale")
 	delivery, _ := createPendingDelivery(t, env, endpoint.ID, "stale.event")
 
-	_, err := env.repos.Delivery.ClaimForAttempt(env.ctx, delivery.ID, 8)
+	// Ingestion enqueues a delivery.requested message. Claim it first so this
+	// test only observes the message created by stale recovery.
+	initial, err := env.repos.Outbox.ClaimPending(env.ctx, 10, time.Minute)
+	require.NoError(t, err)
+	require.Len(t, initial, 1)
+
+	_, err = env.repos.Delivery.ClaimForAttempt(env.ctx, delivery.ID, 8)
 	require.NoError(t, err)
 	_, err = env.server.DB.Pool.Exec(env.ctx,
 		`UPDATE deliveries SET updated_at = now() - interval '10 minutes' WHERE id = $1`, delivery.ID)
