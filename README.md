@@ -132,7 +132,7 @@ The HTTP layer never leaks past the handler. Everything below speaks plain
 **Prerequisites:** Go 1.27+, Docker, and [Task](https://taskfile.dev).
 
 ```bash
-git clone https://github.com/<org>/cove.git
+git clone https://github.com/Akshay2642005/cove.git
 cd cove
 go mod download
 cp .env.example .env
