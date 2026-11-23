@@ -1,4 +1,4 @@
--- Endpoints table for HookRelay webhook destinations.
+-- Endpoints table for Cove webhook destinations.
 
 CREATE TABLE endpoints (
     id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),

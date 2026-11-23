@@ -9,7 +9,7 @@ import (
 	"fmt"
 )
 
-// APIKeyPrefix is the prefix used for all HookRelay project API keys.
+// APIKeyPrefix is the prefix used for all Cove project API keys.
 const APIKeyPrefix = "hrk_"
 
 // APIKeyRandomBytes is the number of random bytes in a key.

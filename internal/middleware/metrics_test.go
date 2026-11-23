@@ -34,7 +34,7 @@ func TestMetricsMiddleware_EnabledRecords(t *testing.T) {
 		Config: &config.Config{
 			Observability: &config.ObservabilityConfig{
 				Metrics:     config.MetricsConfig{Enabled: true},
-				ServiceName: "hookrelay-test",
+				ServiceName: "cove-test",
 			},
 		},
 		Logger: &nopTestLogger,

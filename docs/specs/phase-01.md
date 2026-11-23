@@ -1,6 +1,6 @@
 # Phase 01 — Foundation & Endpoint Management
 
-**Project:** HookRelay  
+**Project:** Cove  
 **Phase:** 01  
 **Status:** Planned  
 **Prerequisites:** `AGENTS.md`, `product.md`
@@ -9,7 +9,7 @@
 
 ## 1. Objective
 
-Establish the foundational HookRelay application functionality by extending the existing Go backend template.
+Establish the foundational Cove application functionality by extending the existing Go backend template.
 
 The primary deliverable is authenticated webhook endpoint management.
 
@@ -101,7 +101,7 @@ Identify the closest existing implementation for each new component.
 
 ### Required implementation mapping
 
-| HookRelay component | Repository reference |
+| Cove component | Repository reference |
 |---|---|
 | Endpoint model | Existing model implementation |
 | Endpoint repository | Existing repository implementation |

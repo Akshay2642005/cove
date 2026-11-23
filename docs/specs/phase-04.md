@@ -34,7 +34,7 @@ Then inspect the actual implementations, not just the file names:
 - `internal/handler` package
 - `internal/router` package
 - `internal/server/server.go`
-- `cmd/hookrelay/main.go`
+- `cmd/cove/main.go`
 - `internal/testing`
 
 Mandatory rules:

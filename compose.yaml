@@ -1,13 +1,13 @@
 # Local development infrastructure for the backend template.
 #
 # Starts Postgres and Redis, mapped to the ports the app expects
-# (HOOKRELAY_DATABASE.* and HOOKRELAY_REDIS.ADDRESS in .env).
+# (COVE_DATABASE.* and COVE_REDIS.ADDRESS in .env).
 #
 # Usage:
 #   docker compose up -d        # start postgres + redis
 #   docker compose down         # stop containers (keeps volumes)
 #   docker compose down -v      # stop and delete volumes (full reset)
-name: hookrelay
+name: cove
 
 services:
   server:
@@ -20,8 +20,8 @@ services:
       - .env
     environment:
       # Override localhost values so they resolve to Docker service names
-      HOOKRELAY_DATABASE.HOST: postgres
-      HOOKRELAY_REDIS.ADDRESS: redis:6379
+      COVE_DATABASE.HOST: postgres
+      COVE_REDIS.ADDRESS: redis:6379
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,17 +30,17 @@ services:
     restart: unless-stopped
   postgres:
     image: postgres:16-alpine
-    container_name: hookrelay-postgres
+    container_name: cove-postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: hookrelay
+      POSTGRES_DB: cove
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d hookrelay"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cove"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -48,7 +48,7 @@ services:
 
   redis:
     image: redis:8-alpine
-    container_name: hookrelay-redis
+    container_name: cove-redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"

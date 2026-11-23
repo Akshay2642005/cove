@@ -21,7 +21,7 @@ func NewRequestTimeoutMiddleware(s *server.Server) *RequestTimeoutMiddleware {
 }
 
 // Handle returns middleware that injects a deadline into each request's context.
-// The timeout is configurable via HOOKRELAY_SERVER.REQUEST_TIMEOUT (seconds).
+// The timeout is configurable via COVE_SERVER.REQUEST_TIMEOUT (seconds).
 // Defaults to 0 (no timeout) if unset.
 func (rt *RequestTimeoutMiddleware) Handle() echo.MiddlewareFunc {
 	timeout := rt.getTimeout()

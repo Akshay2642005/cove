@@ -1,6 +1,6 @@
 package model
 
-// User represents an authenticated HookRelay user, keyed by Clerk subject.
+// User represents an authenticated Cove user, keyed by Clerk subject.
 type User struct {
 	Base
 	ExternalAuthID string  `json:"-" db:"external_auth_id"`

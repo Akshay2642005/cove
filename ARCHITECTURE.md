@@ -87,7 +87,7 @@ Webhook delivery is asynchronous and database driven.
 6. Stale `processing` deliveries are recovered after the configured lease expires.
 7. Failed deliveries remain immutable and can be replayed manually. Replay creates a new pending delivery, a new outbox message and an append only `delivery_replays` audit row; the original delivery and its attempts are unchanged. Replay attempts are marked `is_replay = true`.
 
-Delivery is at least once. A crash between sending a request and recording the attempt can produce a duplicate request. The destination should treat `X-HookRelay-Delivery` as the idempotency key.
+Delivery is at least once. A crash between sending a request and recording the attempt can produce a duplicate request. The destination should treat `X-Cove-Delivery` as the idempotency key.
 
 The database is the source of truth. Asynq is only task transport.
 

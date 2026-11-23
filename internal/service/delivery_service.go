@@ -106,10 +106,10 @@ func (s *DeliveryService) ExecuteDelivery(ctx context.Context, deliveryID uuid.U
 	headers := http.Header{}
 	headers.Set("Content-Type", "application/json")
 	headers.Set("User-Agent", s.cfg.UserAgent)
-	headers.Set("X-Hookrelay-Event", execution.Event.ID.String())
-	headers.Set("X-Hookrelay-Delivery", deliveryID.String())
-	headers.Set("X-Hookrelay-Timestamp", strconv.FormatInt(timestamp, 10))
-	headers.Set("X-Hookrelay-Signature", signature)
+	headers.Set("X-Cove-Event", execution.Event.ID.String())
+	headers.Set("X-Cove-Delivery", deliveryID.String())
+	headers.Set("X-Cove-Timestamp", strconv.FormatInt(timestamp, 10))
+	headers.Set("X-Cove-Signature", signature)
 
 	started := time.Now()
 	response, deliverErr := s.client.Deliver(ctx, webhook.Request{

@@ -1,4 +1,4 @@
-# HookRelay — Product Specification
+# Cove — Product Specification
 
 > Reliable, developer-first webhook delivery infrastructure.
 
@@ -10,9 +10,9 @@
 
 ## 1. Product Overview
 
-### What is HookRelay?
+### What is Cove?
 
-HookRelay is a reliable webhook delivery platform that enables applications to publish events and deliver them to external HTTP endpoints asynchronously.
+Cove is a reliable webhook delivery platform that enables applications to publish events and deliver them to external HTTP endpoints asynchronously.
 
 It handles the operational complexity of webhook delivery:
 
@@ -25,7 +25,7 @@ It handles the operational complexity of webhook delivery:
 - Manual event replay.
 - Operational observability.
 
-HookRelay should make webhook delivery predictable, observable and recoverable.
+Cove should make webhook delivery predictable, observable and recoverable.
 
 ### Problem Statement
 
@@ -40,11 +40,11 @@ Applications that send webhooks directly from their request handlers face severa
 - Developers lack visibility into failed deliveries.
 - Replaying failed events often requires manual intervention.
 
-HookRelay abstracts these concerns into a dedicated delivery infrastructure service.
+Cove abstracts these concerns into a dedicated delivery infrastructure service.
 
 ### Product Vision
 
-Provide developers with a straightforward API for publishing events while HookRelay handles reliable delivery, retries, security and observability.
+Provide developers with a straightforward API for publishing events while Cove handles reliable delivery, retries, security and observability.
 
 ---
 
@@ -69,7 +69,7 @@ Provide developers with a straightforward API for publishing events while HookRe
 
 ## 3. Product Principles
 
-HookRelay should follow these principles:
+Cove should follow these principles:
 
 1. **Durability first:** Never acknowledge an event before it is durably persisted.
 2. **Asynchronous by default:** Customer endpoint latency must not block event ingestion.
@@ -359,7 +359,7 @@ Workers must independently verify the persisted delivery state before performing
 
 ### 6.2 Delivery Semantics
 
-HookRelay guarantees at-least-once delivery attempts, not exactly-once delivery.
+Cove guarantees at-least-once delivery attempts, not exactly-once delivery.
 
 A worker can successfully deliver an event and crash before persisting the success state.
 
@@ -587,10 +587,10 @@ Use HMAC-SHA256.
 Outgoing requests should include:
 
 ```http
-X-HookRelay-Event: evt_123
-X-HookRelay-Delivery: dlv_456
-X-HookRelay-Timestamp: 1795000000
-X-HookRelay-Signature: v1=<signature>
+X-Cove-Event: evt_123
+X-Cove-Delivery: dlv_456
+X-Cove-Timestamp: 1795000000
+X-Cove-Signature: v1=<signature>
 Content-Type: application/json
 ```
 
@@ -669,7 +669,7 @@ Adapt the existing Go backend template instead of creating an unrelated applicat
 
 ```text
 cmd/
-  hookrelay/
+  cove/
     api/
       main.go
     worker/
@@ -734,7 +734,7 @@ Follow the existing repository's conventions where they are already established.
 ### Milestone 1 — Foundation
 
 - [x] Adapt the existing Go backend template.
-- [x] Establish HookRelay configuration.
+- [x] Establish Cove configuration.
 - [x] Implement domain models.
 - [x] Add database migrations.
 - [x] Implement project and API-key authentication.
@@ -882,7 +882,7 @@ The following are future possibilities:
 
 ## 17. Future Product Direction
 
-After the MVP, HookRelay can evolve into a broader event delivery platform.
+After the MVP, Cove can evolve into a broader event delivery platform.
 
 Potential additions:
 
@@ -917,7 +917,7 @@ Do not define arbitrary reliability guarantees before collecting operational dat
 
 ## Final Product Definition
 
-**HookRelay is a reliable webhook delivery platform that provides durable event ingestion, asynchronous HTTP delivery, cryptographic request signing, automatic retries, delivery history and recovery mechanisms.**
+**Cove is a reliable webhook delivery platform that provides durable event ingestion, asynchronous HTTP delivery, cryptographic request signing, automatic retries, delivery history and recovery mechanisms.**
 
 Its core engineering differentiator is the combination of transactional persistence, asynchronous job processing, at-least-once delivery semantics and complete observability.
 

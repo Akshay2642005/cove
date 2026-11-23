@@ -8,7 +8,7 @@ import (
 
 const (
 	// DefaultServiceName is used when no service name is configured.
-	DefaultServiceName = "hookrelay"
+	DefaultServiceName = "cove"
 )
 
 type ObservabilityConfig struct {

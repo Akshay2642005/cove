@@ -34,7 +34,7 @@ func TestTracingMiddleware_EnabledReturnsMiddleware(t *testing.T) {
 		Config: &config.Config{
 			Observability: &config.ObservabilityConfig{
 				Tracing:     config.TracingConfig{Enabled: true},
-				ServiceName: "hookrelay-test",
+				ServiceName: "cove-test",
 			},
 		},
 		Logger: &nopTestLogger,

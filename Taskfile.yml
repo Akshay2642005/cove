@@ -18,7 +18,7 @@ tasks:
   run:
     desc: run the application
     cmds:
-      - go run ./cmd/hookrelay
+      - go run ./cmd/cove
 
   compose:up:
     desc: start local database and redis

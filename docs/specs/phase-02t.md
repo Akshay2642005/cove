@@ -7,7 +7,7 @@
 
 Give the code that exists today a real test suite.
 
-Right now the only behavioural coverage for HookRelay lives in one file,
+Right now the only behavioural coverage for Cove lives in one file,
 `internal/service/phase02_test.go`. Every other layer that the product depends
 on has no tests: repositories, handlers, router, configuration, SQL error
 mapping, signing and URL security, propagation, logger, and the server.
@@ -26,7 +26,7 @@ Measured with `go test ./... -cover` using the colima Docker environment.
 
 | Package | Coverage | Verdict |
 |---|---|---|
-| `cmd/hookrelay` | 0.0 | excluded, compile check only |
+| `cmd/cove` | 0.0 | excluded, compile check only |
 | `internal/cache` | 64.2 | keep, small gaps |
 | `internal/config` | 0.0 | no tests |
 | `internal/database` | 10.6 | migrations only happen through the test helper |
@@ -620,7 +620,7 @@ database state, because a full race run would double an already slow suite.
   the template is missing.
 - **Phase 02b.** Projects and API keys are planned but not built. They get
   their own suite when implemented.
-- **`cmd/hookrelay`.** It is wiring only. `go build ./...` covers it.
+- **`cmd/cove`.** It is wiring only. `go build ./...` covers it.
 - **Load testing.** The product mentions k6. That is a separate exercise, not
   part of this suite.
 - **OTel exporter behaviour.** Existing tests stay. No exporter integration.

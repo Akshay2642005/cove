@@ -181,7 +181,7 @@ func DefaultDeliveryConfig() DeliveryConfig {
 		DispatcherBatchSize: 50,
 		MaxResponseBytes:    64 << 10,
 		ProcessingLease:     time.Minute,
-		UserAgent:           "HookRelay/1.0",
+		UserAgent:           "Cove/1.0",
 	}
 }
 
@@ -230,10 +230,10 @@ func LoadConfig() (*Config, error) {
 
 	k := koanf.New(".")
 
-	err := k.Load(env.Provider("HOOKRELAY_", ".", func(s string) string {
+	err := k.Load(env.Provider("COVE_", ".", func(s string) string {
 		// Replace __ with . for nested config structure
 		s = strings.ReplaceAll(s, "__", ".")
-		return strings.ToLower(strings.TrimPrefix(s, "HOOKRELAY_"))
+		return strings.ToLower(strings.TrimPrefix(s, "COVE_"))
 	}), nil)
 	if err != nil {
 		return nil, err

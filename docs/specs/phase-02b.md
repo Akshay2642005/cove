@@ -68,7 +68,7 @@ Use the closest existing implementation as the reference. Do not introduce a new
 - Lazy user provisioning from Clerk claims.
 - Project management: create, list, get.
 - Project API key management: create, list, revoke.
-- Project resolution middleware using `X-HookRelay-Project`.
+- Project resolution middleware using `X-Cove-Project`.
 - API key authentication middleware for `POST /api/v1/events`.
 - Project scoped repositories, services and handlers for the existing resources.
 - Local schema reset and replay of all migrations.
@@ -302,7 +302,7 @@ This changes the meaning of `propagation.UserID`. Audit every current reader. Ph
 
 Add `RequireProject`, applied after `RequireAuth` on project scoped routes:
 
-- Reads `X-HookRelay-Project`.
+- Reads `X-Cove-Project`.
 - Missing or empty returns `400` with a clear problem detail.
 - Not a UUID returns `400`.
 - Looks up the project by id and owner `users.id`.
@@ -340,7 +340,7 @@ The middleware needs services. Update construction explicitly:
 
 - `middleware.NewAuthMiddleware(s *server.Server, users *service.UserService, projects *service.ProjectService)`.
 - `router.NewRouter(s *server.Server, h *handler.Handlers, services *service.Services)`.
-- Update `cmd/hookrelay/main.go` and any test helper that builds a router.
+- Update `cmd/cove/main.go` and any test helper that builds a router.
 
 Keep the existing middleware package patterns. Do not access repositories from middleware.
 
@@ -350,7 +350,7 @@ Keep the existing middleware package patterns. Do not access repositories from m
 
 ### 9.1 Project routes
 
-Clerk JWT only. No `X-HookRelay-Project` header.
+Clerk JWT only. No `X-Cove-Project` header.
 
 | Method | Path | Result |
 |---|---|---|
@@ -379,7 +379,7 @@ Responses:
 
 ### 9.2 API key routes
 
-Clerk JWT plus `X-HookRelay-Project`.
+Clerk JWT plus `X-Cove-Project`.
 
 | Method | Path | Result |
 |---|---|---|
@@ -555,7 +555,7 @@ Extend `internal/lib/propagation` with `ProjectID`, `WithPropagatedValues`, and 
 | Condition | Status |
 |---|---|
 | Missing or invalid JWT | 401 |
-| Missing or invalid `X-HookRelay-Project` | 400 |
+| Missing or invalid `X-Cove-Project` | 400 |
 | Project not owned or unknown | 404 |
 | Missing, malformed, unknown or revoked API key | 401 |
 | Invalid project name or key name | 400 |
@@ -692,7 +692,7 @@ Phase 01 code to change:
 - `internal/handler/endpoint_handler.go`.
 - `internal/middleware/auth.go`.
 - `internal/lib/propagation/propagation.go`.
-- `cmd/hookrelay/main.go`.
+- `cmd/cove/main.go`.
 
 New code expected:
 
@@ -715,7 +715,7 @@ Do not create a package for every file. Follow the existing flat package layout.
 Update `README.md`:
 
 - Tenancy model and the three credentials.
-- `X-HookRelay-Project` header.
+- `X-Cove-Project` header.
 - Project and API key routes with examples.
 - Ingestion example using a project API key.
 - Clerk custom `email` claim setup.
@@ -736,7 +736,7 @@ Update `README.md`:
 - [x] API keys can be created, listed and revoked.
 - [x] Plaintext keys are returned once and never stored.
 - [x] API key ingestion works and is scoped to its project.
-- [x] Clerk routes resolve the project from `X-HookRelay-Project`.
+- [x] Clerk routes resolve the project from `X-Cove-Project`.
 - [x] Cross project access returns `404`.
 - [x] Phase 02 behaviour still works under projects.
 - [x] Idempotency is scoped per project.

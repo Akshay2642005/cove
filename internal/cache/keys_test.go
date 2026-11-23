@@ -15,8 +15,8 @@ func TestKey(t *testing.T) {
 }
 
 func TestKeyWithEnv(t *testing.T) {
-	assert.Equal(t, "hookrelay:local:item:1", KeyWithEnv("local", "item", "1"))
-	assert.Equal(t, "hookrelay:item:1", KeyWithEnv("", "item", "1"))
+	assert.Equal(t, "cove:local:item:1", KeyWithEnv("local", "item", "1"))
+	assert.Equal(t, "cove:item:1", KeyWithEnv("", "item", "1"))
 }
 
 func TestPattern(t *testing.T) {

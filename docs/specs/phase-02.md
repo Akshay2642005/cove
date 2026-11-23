@@ -2,7 +2,7 @@
 
 ## 1. Objective
 
-Implement the event-ingestion foundation for HookRelay.
+Implement the event-ingestion foundation for Cove.
 
 This phase introduces:
 
@@ -310,7 +310,7 @@ Do not introduce a separate idempotency service or storage system when the event
 
 ## 7. Delivery record creation
 
-When an event is ingested, HookRelay must identify every enabled endpoint in the same project that subscribes to the event type.
+When an event is ingested, Cove must identify every enabled endpoint in the same project that subscribes to the event type.
 
 Create one delivery record per matching endpoint.
 

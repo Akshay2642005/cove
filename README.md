@@ -53,7 +53,7 @@ cp .env.example .env
 ```
 
 Open `.env` and look through it. For local development most defaults just
-work, but there's one thing you must change: `HOOKRELAY_AUTH.SECRET_KEY`
+work, but there's one thing you must change: `COVE_AUTH.SECRET_KEY`
 needs a real Clerk secret key. Without it, every authenticated endpoint
 will reject you. Grab one from the
 [Clerk dashboard](https://dashboard.clerk.com) — a test-mode key is fine
@@ -84,7 +84,7 @@ task compose:down-v                # stop infra and wipe data (fresh start)
 Everything the app does lives under `internal/`, which means Go won't let
 outside modules import it — this is your private codebase. Here's the tour:
 
-- `cmd/go-hookrelay/main.go` — the entry point. It loads config, builds
+- `cmd/go-cove/main.go` — the entry point. It loads config, builds
   the server, wires dependencies, starts HTTP, and handles shutdown. There
   is no business logic here, only wiring.
 - `handler/` — thin HTTP adapters. A handler takes a request, calls a
@@ -275,8 +275,8 @@ so clients never see raw Postgres messages.
 ## Configuration
 
 All settings come from the environment. Variable names start with
-`HOOKRELAY_` and use dots to mirror the config structs, so
-`HOOKRELAY_SERVER.PORT` fills `Config.Server.Port`. On startup the app
+`COVE_` and use dots to mirror the config structs, so
+`COVE_SERVER.PORT` fills `Config.Server.Port`. On startup the app
 validates everything and refuses to boot with a clear message if
 something is missing or malformed. `.env.example` documents every
 variable; copy it to `.env` and adjust.
@@ -291,7 +291,7 @@ subsection and are off by default in local development — flip
 **Database.** Connection details plus pool sizing. `AUTO_MIGRATE` runs
 migrations on boot, which is handy in containers but something you'll
 want to think about deliberately in production. The app builds its own
-connection string from these fields; `HOOKRELAY_DB_DSN` exists only for
+connection string from these fields; `COVE_DB_DSN` exists only for
 the `tern` CLI used by `task migrations:up`.
 
 **Auth.** Just the Clerk secret key. This is the one value that has no
@@ -357,7 +357,7 @@ doesn't, don't start one.
 
 ## Tenancy, projects and API keys
 
-HookRelay is multi tenant. A Clerk user owns projects, and each project owns
+Cove is multi tenant. A Clerk user owns projects, and each project owns
 its endpoints, events and API keys. There is no default project: create one
 explicitly with `POST /api/v1/projects`.
 
@@ -365,7 +365,7 @@ Three credentials are used, strictly separated:
 
 - Clerk JWT (`Authorization: Bearer <clerk-jwt>`): management and read routes.
 - Project API key (`Authorization: Bearer hrk_...`): only `POST /api/v1/events`.
-- Project header (`X-HookRelay-Project: <project-uuid>`): required on every
+- Project header (`X-Cove-Project: <project-uuid>`): required on every
   project scoped Clerk route. Missing or malformed gives 400; a project you
   do not own gives 404.
 
@@ -425,7 +425,7 @@ is only visible to the user that owns it.
 ### Publishing an event
 
 ```sh
-curl -X POST "$HOOKRELAY_BASE_URL/api/v1/events" \
+curl -X POST "$COVE_BASE_URL/api/v1/events" \
   -H "Authorization: Bearer $CLERK_JWT" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: order-123-created" \
@@ -561,7 +561,7 @@ When you're ready to deploy, work through these:
 
 - Swap in the real Clerk and Resend keys — the example values boot but
   don't do anything useful.
-- Set `HOOKRELAY_PRIMARY__ENV` to your environment name. Anything other
+- Set `COVE_PRIMARY__ENV` to your environment name. Anything other
   than `local` makes the app migrate on boot, which is what you want if
   nothing else runs migrations.
 - Decide who runs migrations: the app (`AUTO_MIGRATE=true`, simplest in

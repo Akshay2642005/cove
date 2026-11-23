@@ -12,7 +12,7 @@ import (
 	"backend/internal/service"
 )
 
-const ProjectHeader = "X-Hookrelay-Project"
+const ProjectHeader = "X-Cove-Project"
 
 // ProjectMiddleware resolves the active project from the request header.
 type ProjectMiddleware struct {
@@ -35,17 +35,17 @@ func (pm *ProjectMiddleware) projects() *service.ProjectService {
 	return services.Project
 }
 
-// RequireProject validates the X-HookRelay-Project header and injects the
+// RequireProject validates the X-Cove-Project header and injects the
 // project id into the propagated context.
 func (pm *ProjectMiddleware) RequireProject(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		header := strings.TrimSpace(c.Request().Header.Get(ProjectHeader))
 		if header == "" {
-			return errs.NewBadRequestError("X-HookRelay-Project header is required", false, nil, nil, nil)
+			return errs.NewBadRequestError("X-Cove-Project header is required", false, nil, nil, nil)
 		}
 		projectID, err := uuid.Parse(header)
 		if err != nil {
-			return errs.NewBadRequestError("X-HookRelay-Project must be a valid UUID", false, nil, nil, nil)
+			return errs.NewBadRequestError("X-Cove-Project must be a valid UUID", false, nil, nil, nil)
 		}
 
 		project, err := pm.projects().GetByID(c.Request().Context(), projectID)

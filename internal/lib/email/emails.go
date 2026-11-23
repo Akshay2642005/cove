@@ -7,7 +7,7 @@ func (c *Client) SendWelcomeEmail(to, firstName string) error {
 
 	return c.SendEmail(
 		to,
-		"Welcome to HookRelay!",
+		"Welcome to Cove!",
 		TemplateWelcome,
 		data,
 	)

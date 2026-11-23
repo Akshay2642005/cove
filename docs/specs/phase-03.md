@@ -61,7 +61,7 @@ Then inspect the actual implementations, not just the file names:
 - `internal/lib/job/job.go`, `handlers.go`, `context.go`, `email_tasks.go`
 - `internal/lib/security/url.go`, `crypto.go`
 - `internal/server/server.go`
-- `cmd/hookrelay/main.go`
+- `cmd/cove/main.go`
 - `internal/config/config.go`
 - `internal/testing`
 - existing repository, service, handler and job tests
@@ -105,7 +105,7 @@ Mandatory rules:
 - Manual replay endpoint or service action.
 - Dead-letter administration endpoints.
 - Public delivery or attempt read APIs.
-- A separate `cmd/hookrelay/worker` binary.
+- A separate `cmd/cove/worker` binary.
 - Per-endpoint retry policy overrides.
 - `Retry-After` response header handling.
 - Metrics dashboards or alert rules beyond existing instrumentation.
@@ -575,12 +575,12 @@ Requirements:
 
 ### Headers
 
-- `X-HookRelay-Event: <event UUID>`
-- `X-HookRelay-Delivery: <delivery UUID>`
-- `X-HookRelay-Timestamp: <unix seconds>`
-- `X-HookRelay-Signature: v1=<hex>`
+- `X-Cove-Event: <event UUID>`
+- `X-Cove-Delivery: <delivery UUID>`
+- `X-Cove-Timestamp: <unix seconds>`
+- `X-Cove-Signature: v1=<hex>`
 - `Content-Type: application/json`
-- `User-Agent: HookRelay/<version>`
+- `User-Agent: Cove/<version>`
 
 ### Client
 
@@ -728,16 +728,16 @@ Validation:
 Environment variables follow the existing koanf convention:
 
 ```text
-HOOKRELAY_DELIVERY__TIMEOUT
-HOOKRELAY_DELIVERY__CONNECT_TIMEOUT
-HOOKRELAY_DELIVERY__MAX_ATTEMPTS
-HOOKRELAY_DELIVERY__INITIAL_BACKOFF
-HOOKRELAY_DELIVERY__MAX_BACKOFF
-HOOKRELAY_DELIVERY__BACKOFF_MULTIPLIER
-HOOKRELAY_DELIVERY__DISPATCHER_INTERVAL
-HOOKRELAY_DELIVERY__DISPATCHER_BATCH_SIZE
-HOOKRELAY_DELIVERY__MAX_RESPONSE_BYTES
-HOOKRELAY_DELIVERY__PROCESSING_LEASE
+COVE_DELIVERY__TIMEOUT
+COVE_DELIVERY__CONNECT_TIMEOUT
+COVE_DELIVERY__MAX_ATTEMPTS
+COVE_DELIVERY__INITIAL_BACKOFF
+COVE_DELIVERY__MAX_BACKOFF
+COVE_DELIVERY__BACKOFF_MULTIPLIER
+COVE_DELIVERY__DISPATCHER_INTERVAL
+COVE_DELIVERY__DISPATCHER_BATCH_SIZE
+COVE_DELIVERY__MAX_RESPONSE_BYTES
+COVE_DELIVERY__PROCESSING_LEASE
 ```
 
 Update `.env.example` and the README configuration table.
@@ -789,7 +789,7 @@ Add to `service.Services`:
 
 `server.New` must no longer start the Asynq server. Remove the implicit `go jobService.Start()`.
 
-`cmd/hookrelay/main.go` becomes responsible for:
+`cmd/cove/main.go` becomes responsible for:
 
 1. Loading config and logger.
 2. Creating the server.
@@ -959,7 +959,7 @@ Update:
   - required process topology
   - new configuration variables
 - `.env.example`:
-  - all `HOOKRELAY_DELIVERY__*` variables
+  - all `COVE_DELIVERY__*` variables
 - `ARCHITECTURE.md`:
   - outbox → dispatcher → Asynq → worker flow
   - at-least-once semantics

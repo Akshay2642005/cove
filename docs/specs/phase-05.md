@@ -55,7 +55,7 @@ Then inspect the actual implementations, not just the file names:
 - `internal/lib/job/handlers.go`
 - `internal/config/observability.go`
 - `internal/server/server.go`
-- `cmd/hookrelay/main.go`
+- `cmd/cove/main.go`
 - `internal/testing`
 
 Mandatory rules:
@@ -109,7 +109,7 @@ Mandatory rules:
 | Dispatcher logs lack counts, lag and correlation | `internal/service/outbox_dispatcher.go` |
 | SSRF controls implemented but not documented or exhaustively tested | `internal/lib/security/url.go`, `internal/lib/webhook/client.go` |
 | Secret encryption implemented but key management undocumented | `internal/lib/security/crypto.go`, `internal/service/endpoint_service.go` |
-| Rate limiting implemented but not documented for HookRelay routes | `internal/middleware/rate_limit.go`, `internal/router/router.go` |
+| Rate limiting implemented but not documented for Cove routes | `internal/middleware/rate_limit.go`, `internal/router/router.go` |
 | Signing protocol not documented for consumers | `internal/lib/security/signing.go`, `README.md` |
 
 ## 6. Migration
@@ -141,7 +141,7 @@ Requirements:
 
 ### 8.2 Tracing spans
 
-Use `otel.Tracer(cfg.Observability.ServiceName)` or a constant tracer name such as `hookrelay`. Create spans with stable names and attributes. Spans must be ended even on error paths.
+Use `otel.Tracer(cfg.Observability.ServiceName)` or a constant tracer name such as `cove`. Create spans with stable names and attributes. Spans must be ended even on error paths.
 
 Required spans:
 
@@ -169,14 +169,14 @@ Required instruments:
 
 | Name | Type | Attributes | Description |
 |---|---|---|---|
-| `hookrelay.delivery.attempts` | Counter (int64) | `outcome`, `status_class`, `is_replay` | Total delivery attempts finished |
-| `hookrelay.delivery.duration` | Histogram (float64, seconds) | `outcome` | Duration of one delivery attempt |
-| `hookrelay.delivery.retries_scheduled` | Counter (int64) | none | Retries scheduled after a retryable failure |
-| `hookrelay.delivery.dead_letters` | Counter (int64) | none | Deliveries that reached terminal failure |
-| `hookrelay.outbox.messages_claimed` | Counter (int64) | none | Outbox messages claimed per tick |
-| `hookrelay.outbox.messages_dispatched` | Counter (int64) | none | Outbox messages dispatched per tick |
-| `hookrelay.outbox.dispatch_errors` | Counter (int64) | none | Outbox dispatch errors per tick |
-| `hookrelay.outbox.pending` | Gauge (int64) | none | Pending outbox messages observed at tick time |
+| `cove.delivery.attempts` | Counter (int64) | `outcome`, `status_class`, `is_replay` | Total delivery attempts finished |
+| `cove.delivery.duration` | Histogram (float64, seconds) | `outcome` | Duration of one delivery attempt |
+| `cove.delivery.retries_scheduled` | Counter (int64) | none | Retries scheduled after a retryable failure |
+| `cove.delivery.dead_letters` | Counter (int64) | none | Deliveries that reached terminal failure |
+| `cove.outbox.messages_claimed` | Counter (int64) | none | Outbox messages claimed per tick |
+| `cove.outbox.messages_dispatched` | Counter (int64) | none | Outbox messages dispatched per tick |
+| `cove.outbox.dispatch_errors` | Counter (int64) | none | Outbox dispatch errors per tick |
+| `cove.outbox.pending` | Gauge (int64) | none | Pending outbox messages observed at tick time |
 
 Rules:
 
@@ -251,7 +251,7 @@ Documentation must state that operators must provide a strong, high-entropy `Aut
 
 ### 9.3 Rate limiting
 
-The existing rate limiter applies globally. This phase documents its behaviour for HookRelay rather than changing it.
+The existing rate limiter applies globally. This phase documents its behaviour for Cove rather than changing it.
 
 Document:
 
@@ -265,14 +265,14 @@ Document:
 
 Document the consumer-facing signing protocol in `README.md` and, if useful, a short `docs/signing.md`. The documentation must include:
 
-- Outgoing request headers: `X-HookRelay-Event`, `X-HookRelay-Delivery`, `X-HookRelay-Timestamp`, `X-HookRelay-Signature`, `Content-Type`.
+- Outgoing request headers: `X-Cove-Event`, `X-Cove-Delivery`, `X-Cove-Timestamp`, `X-Cove-Signature`, `Content-Type`.
 - Signature version prefix `v1=`.
 - Signing input: `<timestamp>.<raw request body>` (timestamp as Unix seconds).
 - Algorithm: HMAC-SHA256 with the endpoint signing secret.
 - Verification steps and a recommended timestamp tolerance of 5 minutes.
 - A complete verification example in at least one language (Go preferred, matching the repository).
 - Secret rotation behaviour.
-- The recommendation that consumers deduplicate using `X-HookRelay-Delivery`.
+- The recommendation that consumers deduplicate using `X-Cove-Delivery`.
 
 ## 10. API surface
 
@@ -319,7 +319,7 @@ Update `ARCHITECTURE.md` with:
 - Observability flow: HTTP tracing, delivery spans, metrics, structured logs.
 - Security controls summary.
 
-No new environment variables are expected beyond existing `HOOKRELAY_OBSERVABILITY__*` keys. If metric interval or endpoint keys are already present, document them; do not invent new ones.
+No new environment variables are expected beyond existing `COVE_OBSERVABILITY__*` keys. If metric interval or endpoint keys are already present, document them; do not invent new ones.
 
 ## 14. Definition of done
 

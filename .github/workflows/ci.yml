@@ -24,7 +24,7 @@ permissions:
 env:
   GO_VERSION: "1.27.4"
   CGO_ENABLED: "0"
-  IMAGE_REPO: akshay2642005/hookrelay
+  IMAGE_REPO: akshay2642005/cove
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -93,7 +93,7 @@ jobs:
                 -trimpath \
                 -ldflags="-s -w" \
                 -o /dev/null \
-                ./cmd/hookrelay
+                ./cmd/cove
             done
           done
 
@@ -111,11 +111,11 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: hookrelay
+          POSTGRES_DB: cove
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d hookrelay"
+          --health-cmd "pg_isready -U postgres -d cove"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -131,13 +131,13 @@ jobs:
           --health-retries 10
 
     env:
-      HOOKRELAY_DATABASE__HOST: localhost
-      HOOKRELAY_DATABASE__PORT: "5432"
-      HOOKRELAY_DATABASE__USER: postgres
-      HOOKRELAY_DATABASE__PASSWORD: postgres
-      HOOKRELAY_DATABASE__NAME: hookrelay
-      HOOKRELAY_DATABASE__SSL_MODE: disable
-      HOOKRELAY_REDIS__ADDRESS: localhost:6379
+      COVE_DATABASE__HOST: localhost
+      COVE_DATABASE__PORT: "5432"
+      COVE_DATABASE__USER: postgres
+      COVE_DATABASE__PASSWORD: postgres
+      COVE_DATABASE__NAME: cove
+      COVE_DATABASE__SSL_MODE: disable
+      COVE_REDIS__ADDRESS: localhost:6379
       DOCKER_HOST: unix:///var/run/docker.sock
       CGO_ENABLED: "1"
       TESTCONTAINERS_RYUK_DISABLED: "true"

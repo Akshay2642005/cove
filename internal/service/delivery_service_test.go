@@ -35,10 +35,10 @@ func TestDeliveryService_Delivered(t *testing.T) {
 			return
 		}
 		receivedBody = body
-		receivedSignature = r.Header.Get("X-Hookrelay-Signature")
-		receivedTimestamp = r.Header.Get("X-Hookrelay-Timestamp")
-		receivedEvent = r.Header.Get("X-Hookrelay-Event")
-		receivedDelivery = r.Header.Get("X-Hookrelay-Delivery")
+		receivedSignature = r.Header.Get("X-Cove-Signature")
+		receivedTimestamp = r.Header.Get("X-Cove-Timestamp")
+		receivedEvent = r.Header.Get("X-Cove-Event")
+		receivedDelivery = r.Header.Get("X-Cove-Delivery")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	}))

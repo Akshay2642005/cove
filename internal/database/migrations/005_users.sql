@@ -1,4 +1,4 @@
--- Users table for HookRelay tenant users.
+-- Users table for Cove tenant users.
 -- external_auth_id holds the Clerk subject (sub). email is optional and may be
 -- populated lazily from a Clerk session claim.
 

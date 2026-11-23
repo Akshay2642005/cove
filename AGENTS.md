@@ -1,10 +1,10 @@
-# AGENTS.md — HookRelay Engineering Rules
+# AGENTS.md — Cove Engineering Rules
 
-This document defines the mandatory engineering rules for implementing HookRelay in this repository.
+This document defines the mandatory engineering rules for implementing Cove in this repository.
 
 All AI coding agents, automated coding tools and human contributors must follow these instructions.
 
-**The existing repository is the source of truth.** The HookRelay product specification defines what to build. The existing codebase defines how to build it.
+**The existing repository is the source of truth.** The Cove product specification defines what to build. The existing codebase defines how to build it.
 
 Do not replace established repository conventions with a new architecture, personal preferences, or generic boilerplate patterns.
 
@@ -12,7 +12,7 @@ Do not replace established repository conventions with a new architecture, perso
 
 # 1. Primary Objective
 
-Implement HookRelay incrementally using the existing Go backend template.
+Implement Cove incrementally using the existing Go backend template.
 
 The implementation must reuse the repository's established:
 
@@ -106,7 +106,7 @@ If the repository does not establish a convention, explain the ambiguity and ask
 
 # 3. Mandatory Layered Architecture
 
-HookRelay must follow the existing repository's layered architecture.
+Cove must follow the existing repository's layered architecture.
 
 The intended responsibility boundaries are:
 
@@ -211,7 +211,7 @@ Requirements:
 - Return errors using established conventions.
 - Keep HTTP-specific concerns out of services.
 
-Examples of HookRelay service responsibilities:
+Examples of Cove service responsibilities:
 
 - Endpoint registration.
 - Event creation.
@@ -482,7 +482,7 @@ All schema changes must be represented in the established migration system.
 
 # 8. Asynq and Delivery Reliability
 
-HookRelay must reuse the existing Asynq client and server infrastructure.
+Cove must reuse the existing Asynq client and server infrastructure.
 
 Do not replace it with a custom worker pool.
 
@@ -548,7 +548,7 @@ Do not close database or Redis dependencies while active workers still depend on
 
 Security must be implemented within the existing middleware, configuration, service and infrastructure patterns.
 
-For HookRelay:
+For Cove:
 
 - Enforce project ownership.
 - Authenticate event ingestion.
@@ -572,7 +572,7 @@ Never trust client-provided identifiers without checking ownership.
 
 # 10. Phase-Based Implementation Rules
 
-HookRelay is developed in explicitly defined phases.
+Cove is developed in explicitly defined phases.
 
 Only implement the phase requested by the user.
 
@@ -679,7 +679,7 @@ Use:
 
 Do not introduce a new testing framework without approval.
 
-For HookRelay, test at minimum:
+For Cove, test at minimum:
 
 - Event creation.
 - Idempotency.
@@ -780,7 +780,7 @@ A phase is complete only when:
 
 **Extend the repository. Do not redesign the repository.**
 
-HookRelay is a new product built on top of the existing Go backend template.
+Cove is a new product built on top of the existing Go backend template.
 
 The objective is to implement the product using the codebase's established models, repositories, services, handlers, jobs and dependency injection.
 

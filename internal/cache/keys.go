@@ -32,9 +32,9 @@ func Key(prefix string, parts ...interface{}) string {
 	return b.String()
 }
 
-// KeyWithEnv builds a key prefixed with "hookrelay:{env}:".
+// KeyWithEnv builds a key prefixed with "cove:{env}:".
 func KeyWithEnv(env string, parts ...interface{}) string {
-	prefix := "hookrelay"
+	prefix := "cove"
 	if env != "" {
 		prefix += ":" + env
 	}
