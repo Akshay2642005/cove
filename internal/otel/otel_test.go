@@ -31,3 +31,23 @@ func TestInitEnabledWithNoEndpointFails(t *testing.T) {
 	_, err := Init(context.Background(), cfg, "test")
 	assert.Error(t, err)
 }
+
+func TestInitMetricsDisabledNoOp(t *testing.T) {
+	cfg := config.DefaultObservabilityConfig()
+	cfg.Tracing.Enabled = false
+	cfg.Metrics.Enabled = false
+
+	shutdown, err := Init(context.Background(), cfg, "test")
+	require.NoError(t, err)
+	assert.NotNil(t, shutdown)
+	assert.NoError(t, shutdown(context.Background()))
+}
+
+func TestInitMetricsEnabledNoEndpointFails(t *testing.T) {
+	cfg := config.DefaultObservabilityConfig()
+	cfg.Metrics.Enabled = true
+	cfg.Metrics.Endpoint = ""
+
+	_, err := Init(context.Background(), cfg, "test")
+	assert.Error(t, err)
+}
