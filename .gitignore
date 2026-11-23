@@ -26,3 +26,8 @@ go.work.sum
 .env
 tern.log
 /cove
+
+# site build artifacts
+site/node_modules/
+site/.next/
+site/out/
