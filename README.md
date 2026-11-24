@@ -311,8 +311,11 @@ docker compose -f compose.yaml -f e2e/docker-compose.test.yml up -d --build
 # 2. Run the mock receiver directly (alternative to the compose service)
 go run ./mocks/receiver          # listens on :9090, PORT to override
 
-# 3. Exercise the full delivery flow (needs a Clerk session JWT)
-CLERK_TOKEN=... ./e2e/smoke.sh
+# 3. Exercise the full delivery flow. Token is minted automatically when
+#    COVE_AUTH__SECRET_KEY is a real Clerk key (sk_test_... / sk_live_...).
+./e2e/smoke.sh
+#    Or mint one explicitly:
+#    CLERK_TOKEN=$(./e2e/get-clerk-token.sh) ./e2e/smoke.sh
 ```
 
 The receiver accepts `?status=500&delay=2s` on its URL so you can drive retries,
