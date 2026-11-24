@@ -299,6 +299,29 @@ dependence on `.env` or shared state.
 
 ---
 
+## Local end-to-end testing
+
+A small mock webhook receiver and smoke harness live under `mocks/` and `e2e/`
+(not required by `go test`):
+
+```bash
+# 1. Start Cove + infra (+ Jaeger + receiver) in one command
+docker compose -f compose.yaml -f e2e/docker-compose.test.yml up -d --build
+
+# 2. Run the mock receiver directly (alternative to the compose service)
+go run ./mocks/receiver          # listens on :9090, PORT to override
+
+# 3. Exercise the full delivery flow (needs a Clerk session JWT)
+CLERK_TOKEN=... ./e2e/smoke.sh
+```
+
+The receiver accepts `?status=500&delay=2s` on its URL so you can drive retries,
+timeouts, dead-lettering and backoff without a real consumer. Request
+simulations for every endpoint are in `e2e/requests/*.http` (VS Code REST
+Client / JetBrains HTTP Client). Jaeger UI is at http://localhost:16686.
+
+---
+
 ## Observability
 
 OpenTelemetry is disabled by default. Enable it with environment variables:

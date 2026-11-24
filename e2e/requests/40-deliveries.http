@@ -1,0 +1,27 @@
+### List deliveries
+GET http://localhost:8080/api/v1/deliveries
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+
+###
+
+### Get delivery + attempts
+GET http://localhost:8080/api/v1/deliveries/{{deliveryId}}
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+
+###
+
+GET http://localhost:8080/api/v1/deliveries/{{deliveryId}}/attempts
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+
+###
+
+### Replay a delivery
+POST http://localhost:8080/api/v1/deliveries/{{deliveryId}}/replay
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+Content-Type: application/json
+
+{}

@@ -1,0 +1,27 @@
+### Create an endpoint (secret returned once)
+POST http://localhost:8080/api/v1/endpoints
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+Content-Type: application/json
+
+{
+  "url": "http://host.docker.internal:9090/?status=200",
+  "enabled": true
+}
+
+###
+
+### List endpoints
+GET http://localhost:8080/api/v1/endpoints
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+
+###
+
+### Rotate secret
+POST http://localhost:8080/api/v1/endpoints/{{endpointId}}/rotate-secret
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+Content-Type: application/json
+
+{}

@@ -27,6 +27,11 @@ go.work.sum
 tern.log
 /cove
 
+# local e2e scratch
+e2e/.env
+e2e/*.log
+mocks/receiver/receiver
+
 # site build artifacts
 site/node_modules/
 site/.next/

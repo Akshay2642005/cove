@@ -1,0 +1,16 @@
+### Create a project API key (plaintext returned once)
+POST http://localhost:8080/api/v1/api-keys
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
+Content-Type: application/json
+
+{
+  "name": "demo-ingestion-key"
+}
+
+###
+
+### List API keys
+GET http://localhost:8080/api/v1/api-keys
+Authorization: Bearer {{clerkToken}}
+X-Cove-Project: {{projectId}}
