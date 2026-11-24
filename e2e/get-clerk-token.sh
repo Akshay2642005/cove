@@ -34,7 +34,7 @@ if [[ "$SECRET" != sk_* ]]; then
   exit 1
 fi
 
-EMAIL="${CLERK_TEST_EMAIL:-smoke-test@cove.local}"
+EMAIL="${CLERK_TEST_EMAIL:-smoke-test@example.com}"
 API="https://api.clerk.com/v1"
 
 auth_header="Authorization: Bearer $SECRET"
@@ -46,10 +46,14 @@ USER_ID=$(curl -fsS -G "$API/users" \
 
 if [[ -z "$USER_ID" ]]; then
   echo "creating test user $EMAIL" >&2
-  USER=$(curl -fsS -X POST "$API/users" \
+  USER=$(curl -sS -X POST "$API/users" \
     -H "$auth_header" -H "Content-Type: application/json" \
-    -d "{\"email_address\":[\"$EMAIL\"],\"first_name\":\"Smoke\",\"last_name\":\"Test\"}")
-  USER_ID=$(echo "$USER" | jq -r '.id')
+    -d "{\"email_address\":[\"$EMAIL\"],\"password\":\"SmokeTest!12345\",\"first_name\":\"Smoke\",\"last_name\":\"Test\"}")
+  USER_ID=$(echo "$USER" | jq -r '.id // empty')
+  if [[ -z "$USER_ID" ]]; then
+    echo "user creation failed: $USER" >&2
+    exit 1
+  fi
 fi
 echo "user: $USER_ID" >&2
 
