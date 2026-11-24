@@ -29,6 +29,12 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 
 	deliveryConfig := config.NormalizeDeliveryConfig(s.Config.Delivery)
 	webhookClient := webhook.NewClient(deliveryConfig, nil)
+	metricsEnabled := s.Config != nil && s.Config.Observability != nil && s.Config.Observability.Metrics.Enabled
+	serviceName := "cove"
+	if s.Config != nil && s.Config.Observability != nil && s.Config.Observability.ServiceName != "" {
+		serviceName = s.Config.Observability.ServiceName
+	}
+	deliveryMetrics := newDeliveryMetrics(s.Logger, metricsEnabled, serviceName)
 	deliveryService := NewDeliveryService(
 		repos.Delivery,
 		repos.Outbox,
@@ -36,6 +42,7 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 		webhookClient,
 		deliveryConfig,
 		s.Logger,
+		deliveryMetrics,
 	)
 	deliveryService.users = repos.User
 
@@ -55,6 +62,7 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 			s.Job,
 			deliveryConfig,
 			s.Logger,
+			deliveryMetrics,
 		),
 	}
 

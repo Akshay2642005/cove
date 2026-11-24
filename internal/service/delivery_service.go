@@ -16,12 +16,16 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/rs/zerolog"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+
 	"backend/internal/config"
 	"backend/internal/errs"
 	"backend/internal/lib/propagation"
 	"backend/internal/lib/security"
 	"backend/internal/lib/webhook"
 	"backend/internal/model"
+	coveotel "backend/internal/otel"
 	"backend/internal/repository"
 )
 
@@ -36,6 +40,7 @@ type DeliveryService struct {
 	client     *webhook.Client
 	cfg        config.DeliveryConfig
 	logger     *zerolog.Logger
+	metrics    *DeliveryMetrics
 
 	// Now and RandFloat are injectable for deterministic tests.
 	Now       func() time.Time
@@ -49,6 +54,7 @@ func NewDeliveryService(
 	client *webhook.Client,
 	cfg config.DeliveryConfig,
 	logger *zerolog.Logger,
+	metrics *DeliveryMetrics,
 ) *DeliveryService {
 	cfg = config.NormalizeDeliveryConfig(cfg)
 	return &DeliveryService{
@@ -58,6 +64,7 @@ func NewDeliveryService(
 		client:     client,
 		cfg:        cfg,
 		logger:     logger,
+		metrics:    metrics,
 		Now:        func() time.Time { return time.Now().UTC() },
 		RandFloat:  rand.Float64,
 	}
@@ -67,27 +74,53 @@ func NewDeliveryService(
 // duplicate tasks, terminal deliveries, and every persisted HTTP outcome. A
 // non-nil error means the outcome could not be persisted.
 func (s *DeliveryService) ExecuteDelivery(ctx context.Context, deliveryID uuid.UUID) error {
-	delivery, err := s.deliveries.ClaimForAttempt(ctx, deliveryID, s.cfg.MaxAttempts)
+	ctx, span := otel.Tracer(coveotel.TracerName).Start(ctx, "delivery.execute")
+	defer span.End()
+	span.SetAttributes(attribute.String("delivery.id", deliveryID.String()))
+
+	claimCtx, claimSpan := otel.Tracer(coveotel.TracerName).Start(ctx, "delivery.claim")
+	claimSpan.SetAttributes(attribute.String("delivery.id", deliveryID.String()))
+	delivery, err := s.deliveries.ClaimForAttempt(claimCtx, deliveryID, s.cfg.MaxAttempts)
+	if err != nil {
+		recordSpanError(claimSpan, err)
+	}
+	claimSpan.End()
 	if err != nil {
 		if errors.Is(err, repository.ErrDeliveryNotClaimable) {
+			span.SetAttributes(attribute.String("delivery.outcome", "not_claimable"))
 			return nil
 		}
+		recordSpanError(span, err)
 		return fmt.Errorf("claim delivery: %w", err)
 	}
 
-	execution, err := s.deliveries.GetExecution(ctx, deliveryID)
+	loadCtx, loadSpan := otel.Tracer(coveotel.TracerName).Start(ctx, "delivery.load_execution")
+	loadSpan.SetAttributes(attribute.String("delivery.id", deliveryID.String()))
+	execution, err := s.deliveries.GetExecution(loadCtx, deliveryID)
+	if err != nil {
+		recordSpanError(loadSpan, err)
+	}
+	loadSpan.End()
 	if err != nil {
 		if errors.Is(err, repository.ErrDeliveryNotFound) {
+			span.SetAttributes(attribute.String("delivery.outcome", "not_found"))
 			return nil
 		}
+		recordSpanError(span, err)
 		return fmt.Errorf("load delivery execution: %w", err)
 	}
 
+	span.SetAttributes(
+		attribute.String("event.id", execution.Event.ID.String()),
+		attribute.String("endpoint.id", execution.Endpoint.ID.String()),
+		attribute.String("project.id", execution.Event.ProjectID.String()),
+	)
+
 	if !execution.Endpoint.Enabled {
-		return s.fail(ctx, delivery, nil, "endpoint disabled", 0)
+		return s.fail(ctx, delivery, execution.Event.ProjectID, nil, "endpoint disabled", 0)
 	}
 	if execution.Endpoint.ProjectID != execution.Event.ProjectID {
-		return s.fail(ctx, delivery, nil, "event and endpoint project mismatch", 0)
+		return s.fail(ctx, delivery, execution.Event.ProjectID, nil, "event and endpoint project mismatch", 0)
 	}
 
 	secret, err := s.endpoints.DecryptSecret(execution.Endpoint.SecretEncrypted)
@@ -95,8 +128,9 @@ func (s *DeliveryService) ExecuteDelivery(ctx context.Context, deliveryID uuid.U
 		s.logger.Error().Err(err).
 			Str("delivery_id", deliveryID.String()).
 			Str("endpoint_id", execution.Endpoint.ID.String()).
+			Str("trace_id", coveotel.TraceID(ctx)).
 			Msg("Failed to decrypt endpoint secret")
-		return s.fail(ctx, delivery, nil, "failed to decrypt endpoint secret", 0)
+		return s.fail(ctx, delivery, execution.Event.ProjectID, nil, "failed to decrypt endpoint secret", 0)
 	}
 
 	now := s.Now().UTC()
@@ -121,6 +155,7 @@ func (s *DeliveryService) ExecuteDelivery(ctx context.Context, deliveryID uuid.U
 
 	if deliverErr != nil {
 		outcome := webhookOutcome{
+			projectID:  execution.Event.ProjectID,
 			durationMS: durationMS,
 			errorText:  fmt.Sprintf("request failed: %v", deliverErr),
 		}
@@ -133,6 +168,7 @@ func (s *DeliveryService) ExecuteDelivery(ctx context.Context, deliveryID uuid.U
 
 	status := response.StatusCode
 	outcome := webhookOutcome{
+		projectID:  execution.Event.ProjectID,
 		durationMS: durationMS,
 		statusCode: &status,
 		body:       sanitizeBody(response.Body),
@@ -180,6 +216,7 @@ func (s *DeliveryService) RecoverStale(ctx context.Context) (int, error) {
 }
 
 type webhookOutcome struct {
+	projectID  uuid.UUID
 	durationMS int
 	statusCode *int
 	body       *string
@@ -193,8 +230,16 @@ func (s *DeliveryService) deliver(ctx context.Context, delivery *model.Delivery,
 		}
 		return s.deliveries.MarkDelivered(ctx, tx, delivery.ID, *outcome.statusCode)
 	})
-	s.logOutcome(delivery, outcome, model.DeliveryStatusDelivered)
-	return err
+	if err != nil {
+		s.logger.Error().Err(err).
+			Str("delivery_id", delivery.ID.String()).
+			Str("trace_id", coveotel.TraceID(ctx)).
+			Msg("Failed to persist delivered outcome")
+		return err
+	}
+	s.metrics.recordAttempt(ctx, model.DeliveryStatusDelivered, outcome.statusCode, delivery.ReplayOfDeliveryID != nil, outcome.durationMS)
+	s.logOutcome(ctx, delivery, outcome, model.DeliveryStatusDelivered)
+	return nil
 }
 
 func (s *DeliveryService) retryOrFail(ctx context.Context, delivery *model.Delivery, outcome webhookOutcome) error {
@@ -219,12 +264,22 @@ func (s *DeliveryService) retryOrFail(ctx context.Context, delivery *model.Deliv
 		}
 		return s.enqueueOutbox(ctx, tx, delivery.ID, next)
 	})
-	s.logOutcome(delivery, outcome, model.DeliveryStatusRetryScheduled)
-	return err
+	if err != nil {
+		s.logger.Error().Err(err).
+			Str("delivery_id", delivery.ID.String()).
+			Str("trace_id", coveotel.TraceID(ctx)).
+			Msg("Failed to persist retry outcome")
+		return err
+	}
+	s.metrics.recordAttempt(ctx, model.DeliveryStatusRetryScheduled, outcome.statusCode, delivery.ReplayOfDeliveryID != nil, outcome.durationMS)
+	s.metrics.recordRetry(ctx, delivery.ReplayOfDeliveryID != nil)
+	s.logOutcome(ctx, delivery, outcome, model.DeliveryStatusRetryScheduled)
+	return nil
 }
 
-func (s *DeliveryService) fail(ctx context.Context, delivery *model.Delivery, statusCode *int, message string, durationMS int) error {
+func (s *DeliveryService) fail(ctx context.Context, delivery *model.Delivery, projectID uuid.UUID, statusCode *int, message string, durationMS int) error {
 	return s.failWithOutcome(ctx, delivery, webhookOutcome{
+		projectID:  projectID,
 		durationMS: durationMS,
 		statusCode: statusCode,
 		errorText:  message,
@@ -238,8 +293,17 @@ func (s *DeliveryService) failWithOutcome(ctx context.Context, delivery *model.D
 		}
 		return s.deliveries.MarkFailed(ctx, tx, delivery.ID, outcome.statusCode, truncateError(outcome.errorText))
 	})
-	s.logOutcome(delivery, outcome, model.DeliveryStatusFailed)
-	return err
+	if err != nil {
+		s.logger.Error().Err(err).
+			Str("delivery_id", delivery.ID.String()).
+			Str("trace_id", coveotel.TraceID(ctx)).
+			Msg("Failed to persist failed outcome")
+		return err
+	}
+	s.metrics.recordAttempt(ctx, model.DeliveryStatusFailed, outcome.statusCode, delivery.ReplayOfDeliveryID != nil, outcome.durationMS)
+	s.metrics.recordDeadLetter(ctx, delivery.ReplayOfDeliveryID != nil)
+	s.logOutcome(ctx, delivery, outcome, model.DeliveryStatusFailed)
+	return nil
 }
 
 func (s *DeliveryService) createAttempt(ctx context.Context, tx pgx.Tx, delivery *model.Delivery, outcome webhookOutcome) error {
@@ -284,7 +348,7 @@ func (s *DeliveryService) enqueueOutbox(ctx context.Context, tx pgx.Tx, delivery
 	})
 }
 
-func (s *DeliveryService) logOutcome(delivery *model.Delivery, outcome webhookOutcome, status string) {
+func (s *DeliveryService) logOutcome(ctx context.Context, delivery *model.Delivery, outcome webhookOutcome, status string) {
 	event := s.logger.Info()
 	if status == model.DeliveryStatusFailed {
 		event = s.logger.Warn()
@@ -293,7 +357,7 @@ func (s *DeliveryService) logOutcome(delivery *model.Delivery, outcome webhookOu
 	if outcome.statusCode != nil {
 		statusCode = *outcome.statusCode
 	}
-	event.
+	event = event.
 		Str("delivery_id", delivery.ID.String()).
 		Str("event_id", delivery.EventID.String()).
 		Str("endpoint_id", delivery.EndpointID.String()).
@@ -301,7 +365,17 @@ func (s *DeliveryService) logOutcome(delivery *model.Delivery, outcome webhookOu
 		Int("status_code", statusCode).
 		Int("duration_ms", outcome.durationMS).
 		Str("outcome", status).
-		Msg("Delivery attempt finished")
+		Bool("is_replay", delivery.ReplayOfDeliveryID != nil)
+	if outcome.projectID != uuid.Nil {
+		event = event.Str("project_id", outcome.projectID.String())
+	}
+	if outcome.errorText != "" {
+		event = event.Str("error", truncateError(outcome.errorText))
+	}
+	if traceID := coveotel.TraceID(ctx); traceID != "" {
+		event = event.Str("trace_id", traceID)
+	}
+	event.Msg("Delivery attempt finished")
 }
 
 // backoff returns the retry delay for a completed attempt, using exponential

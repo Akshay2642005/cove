@@ -115,7 +115,7 @@ The HTTP layer never leaks past the handler. Everything below speaks plain
 | **Ingestion** | `POST /api/v1/events` with `Idempotency-Key`; 202 with delivery count |
 | **Transactional outbox** | Event + deliveries + outbox rows in one DB transaction |
 | **Async delivery** | asynq workers over Redis; critical / default / low queues |
-| **Signing** | HMAC-SHA256 over `timestamp.body`, `X-Cove-Signature: t=…,v1=…` |
+| **Signing** | HMAC-SHA256 over `<timestamp>.<body>`, `X-Cove-Signature: v1=<hex>` |
 | **Retries** | Up to 8 attempts, 5 s → 1 h exponential backoff + jitter |
 | **States** | `pending → processing → delivered \| retry_scheduled \| failed` |
 | **Idempotency** | DB-enforced, project-scoped, payload-aware (409 on mismatch) |
@@ -299,19 +299,59 @@ dependence on `.env` or shared state.
 
 ---
 
+## Observability
+
+OpenTelemetry is disabled by default. Enable it with environment variables:
+
+```sh
+COVE_OBSERVABILITY__TRACING__ENABLED=true
+COVE_OBSERVABILITY__TRACING__ENDPOINT=localhost:4317
+COVE_OBSERVABILITY__TRACING__INSECURE=true
+COVE_OBSERVABILITY__METRICS__ENABLED=true
+COVE_OBSERVABILITY__METRICS__ENDPOINT=localhost:4317
+COVE_OBSERVABILITY__METRICS__INTERVAL=15s
+```
+
+- **Tracing** emits spans for `delivery.execute`, `delivery.claim`,
+  `delivery.load_execution`, `webhook.deliver`, `outbox.dispatch` and
+  `job.delivery.handle`, with error recording on every failure path.
+- **Metrics** (when enabled) include `cove.delivery.attempts`,
+  `cove.delivery.duration`, `cove.delivery.retries_scheduled`,
+  `cove.delivery.dead_letters`, `cove.outbox.messages_claimed`,
+  `cove.outbox.messages_dispatched`, `cove.outbox.dispatch_errors` and
+  `cove.outbox.pending`, plus the HTTP server metrics from the middleware.
+- **Logs** are structured JSON (production) or console (development) via
+  zerolog. Every delivery attempt log carries `delivery_id`, `event_id`,
+  `endpoint_id`, `project_id`, `attempt`, `status_code`, `duration_ms`,
+  `outcome`, `is_replay`, `error` (when present) and `trace_id` (when a span
+  is active). Dispatcher logs carry `claimed`, `dispatched`, `errors`,
+  `recovered` and `oldest_pending_available_at`.
+
 ## Security
 
 - **Authentication:** Clerk JWT validation; project API keys stored as
   SHA-256 hashes with a short prefix.
 - **Authorization:** project ownership enforced on every scoped route;
   missing/malformed project header → 400, non-owned project → 404.
-- **SSRF protection:** scheme, DNS resolution, and connection-target
-  validation before every delivery; redirects disabled by default.
-- **Signing:** HMAC-SHA256 with constant-time verification; per-endpoint
-  secret rotation without downtime.
+- **SSRF protection:** only `http`/`https`; localhost and private, link-local,
+  multicast and unspecified addresses (including cloud metadata
+  `169.254.169.254`) are rejected at validation time and again at connection
+  time to defeat DNS rebinding; redirects are not followed; request and response
+  sizes are bounded.
+- **Signing:** HMAC-SHA256 over `<timestamp>.<body>` with constant-time
+  verification; per-endpoint secret rotation invalidates the previous secret.
+  See [docs/signing.md](docs/signing.md).
+- **Secrets at rest:** endpoint signing secrets are encrypted with AES-256-GCM
+  using `COVE_AUTH.ENCRYPTION_KEY`; API keys are stored as SHA-256 hashes.
+  Rotating the encryption key invalidates stored secrets.
+- **Rate limiting:** Redis-backed sliding window (Lua, `ZSET`) applies to all
+  routes including `/api/v1`; keys are `ip:<realIP>` or `user:<id>` when
+  `ByUser`; fails open on Redis errors; returns `429` with
+  `X-Ratelimit-*` and `Retry-After` headers. No-op when disabled or when the
+  Lua script fails to load.
 - **Idempotency:** DB-enforced uniqueness, project-scoped.
 - **Observability:** request IDs in every error response and log line;
-  no secrets are logged.
+  no secrets or payload bodies are logged.
 
 Report security issues privately — do not open a public issue.
 

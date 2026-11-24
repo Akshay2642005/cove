@@ -779,13 +779,13 @@ Follow the existing repository's conventions where they are already established.
 
 ### Milestone 5 — Observability and Security
 
-- [ ] Add OpenTelemetry instrumentation.
-- [ ] Add delivery metrics.
-- [ ] Add structured delivery logs.
-- [ ] Implement SSRF protections.
-- [ ] Encrypt endpoint secrets.
-- [ ] Add rate limiting.
-- [ ] Document the signing protocol.
+- [x] Add OpenTelemetry instrumentation.
+- [x] Add delivery metrics.
+- [x] Add structured delivery logs.
+- [x] Implement SSRF protections.
+- [x] Encrypt endpoint secrets.
+- [x] Add rate limiting.
+- [x] Document the signing protocol.
 
 **Deliverable:** Secure and observable MVP.
 

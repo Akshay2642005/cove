@@ -115,6 +115,24 @@ func TestClient_RejectsAtConnectionTime(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestClient_RejectsDNSRebindingAtConnectionTime(t *testing.T) {
+	// The validator resolves a public address, but the dial control rejects the
+	// connection-time address (simulating a DNS rebinding to a prohibited IP).
+	var called atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called.Add(1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	client := webhook.NewClientWithControl(testConfig(), func(context.Context, string) error { return nil },
+		func(string, string, syscall.RawConn) error { return errors.New("prohibited") })
+
+	_, err := client.Deliver(context.Background(), webhook.Request{URL: server.URL, Body: []byte(`{}`)})
+	require.Error(t, err)
+	assert.Zero(t, called.Load(), "destination must not be reached on rebinding")
+}
+
 func TestClient_Timeout(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(200 * time.Millisecond)

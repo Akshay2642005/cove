@@ -272,7 +272,7 @@ func newDeliveryService(env *serviceEnv) *service.DeliveryService {
 	cfg.Timeout = 2 * time.Second
 
 	client := webhook.NewClientWithControl(cfg, func(context.Context, string) error { return nil }, nil)
-	svc := service.NewDeliveryService(env.repos.Delivery, env.repos.Outbox, env.endpoints, client, cfg, env.server.Logger)
+	svc := service.NewDeliveryService(env.repos.Delivery, env.repos.Outbox, env.endpoints, client, cfg, env.server.Logger, nil)
 	svc.Now = func() time.Time { return time.Now().UTC() }
 	svc.RandFloat = func() float64 { return 1 }
 	return svc

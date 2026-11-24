@@ -6,9 +6,14 @@ import (
 
 	"github.com/rs/zerolog"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
+
 	"backend/internal/config"
 	"backend/internal/lib/job"
 	"backend/internal/model"
+	coveotel "backend/internal/otel"
 	"backend/internal/repository"
 )
 
@@ -20,6 +25,7 @@ type OutboxDispatcher struct {
 	jobs     *job.JobService
 	cfg      config.DeliveryConfig
 	logger   *zerolog.Logger
+	metrics  *DeliveryMetrics
 
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -31,6 +37,7 @@ func NewOutboxDispatcher(
 	jobs *job.JobService,
 	cfg config.DeliveryConfig,
 	logger *zerolog.Logger,
+	metrics *DeliveryMetrics,
 ) *OutboxDispatcher {
 	return &OutboxDispatcher{
 		outbox:   outbox,
@@ -38,6 +45,7 @@ func NewOutboxDispatcher(
 		jobs:     jobs,
 		cfg:      config.NormalizeDeliveryConfig(cfg),
 		logger:   logger,
+		metrics:  metrics,
 		done:     make(chan struct{}),
 	}
 }
@@ -76,28 +84,49 @@ func (d *OutboxDispatcher) Stop() {
 }
 
 func (d *OutboxDispatcher) tick(ctx context.Context) {
+	ctx, span := otel.Tracer(coveotel.TracerName).Start(ctx, "outbox.dispatch")
+	defer span.End()
+
+	var recovered int64
 	if d.delivery != nil {
-		if _, err := d.delivery.RecoverStale(ctx); err != nil {
+		n, err := d.delivery.RecoverStale(ctx)
+		if err != nil {
 			d.logger.Error().Err(err).Msg("Failed to recover stale deliveries")
+		} else {
+			recovered = int64(n)
 		}
 	}
 
-	if _, err := d.outbox.ResetStaleProcessing(ctx); err != nil {
+	_, err := d.outbox.ResetStaleProcessing(ctx)
+	if err != nil {
 		d.logger.Error().Err(err).Msg("Failed to reset stale outbox messages")
+	}
+
+	pendingCount, oldestPending, err := d.outbox.PendingStats(ctx)
+	if err != nil {
+		d.logger.Warn().Err(err).Msg("Failed to load outbox pending stats")
+		pendingCount = -1
 	}
 
 	messages, err := d.outbox.ClaimPending(ctx, d.cfg.DispatcherBatchSize, d.cfg.ProcessingLease)
 	if err != nil {
 		d.logger.Error().Err(err).Msg("Failed to claim outbox messages")
+		span.RecordError(err)
 		return
 	}
 
+	claimed := int64(len(messages))
+	var dispatched, dispatchErrors int64
+
 	if len(messages) == 0 {
+		d.finalizeTick(ctx, span, claimed, dispatched, dispatchErrors, recovered, pendingCount, oldestPending)
 		return
 	}
 
 	if d.jobs == nil || d.jobs.Client == nil {
 		d.logger.Warn().Int("count", len(messages)).Msg("Job client is unavailable; outbox messages remain claimed")
+		span.SetAttributes(attribute.Int64("outbox.claimed", claimed))
+		d.metrics.recordOutbox(ctx, claimed, dispatched, dispatchErrors, pendingCount)
 		return
 	}
 
@@ -111,6 +140,7 @@ func (d *OutboxDispatcher) tick(ctx context.Context) {
 				Str("delivery_id", message.AggregateID.String()).
 				Msg("Failed to build delivery task")
 			d.reschedule(ctx, &message, taskErr)
+			dispatchErrors++
 			continue
 		}
 
@@ -120,6 +150,7 @@ func (d *OutboxDispatcher) tick(ctx context.Context) {
 				Str("delivery_id", message.AggregateID.String()).
 				Msg("Failed to enqueue delivery task")
 			d.reschedule(ctx, &message, enqueueErr)
+			dispatchErrors++
 			continue
 		}
 
@@ -127,8 +158,46 @@ func (d *OutboxDispatcher) tick(ctx context.Context) {
 			d.logger.Error().Err(markErr).
 				Str("outbox_id", message.ID.String()).
 				Msg("Failed to mark outbox message dispatched")
+			dispatchErrors++
+			continue
 		}
+		dispatched++
 	}
+
+	d.finalizeTick(ctx, span, claimed, dispatched, dispatchErrors, recovered, pendingCount-int64(len(messages))+dispatched, oldestPending)
+}
+
+func (d *OutboxDispatcher) finalizeTick(ctx context.Context, span trace.Span, claimed, dispatched, dispatchErrors, recovered, pending int64, oldest *time.Time) {
+	span.SetAttributes(
+		attribute.Int64("outbox.claimed", claimed),
+		attribute.Int64("outbox.dispatched", dispatched),
+		attribute.Int64("outbox.errors", dispatchErrors),
+	)
+	d.metrics.recordOutbox(ctx, claimed, dispatched, dispatchErrors, pending)
+
+	if claimed == 0 && dispatched == 0 && dispatchErrors == 0 && recovered == 0 {
+		d.logger.Debug().
+			Int64("claimed", claimed).
+			Int64("dispatched", dispatched).
+			Int64("errors", dispatchErrors).
+			Int64("recovered", recovered).
+			Msg("Outbox dispatcher tick")
+		return
+	}
+
+	event := d.logger.Info()
+	if dispatchErrors > 0 {
+		event = d.logger.Warn()
+	}
+	event = event.
+		Int64("claimed", claimed).
+		Int64("dispatched", dispatched).
+		Int64("errors", dispatchErrors).
+		Int64("recovered", recovered)
+	if oldest != nil {
+		event = event.Time("oldest_pending_available_at", *oldest)
+	}
+	event.Msg("Outbox dispatcher tick")
 }
 
 func (d *OutboxDispatcher) reschedule(ctx context.Context, message *model.OutboxMessage, cause error) {

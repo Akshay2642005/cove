@@ -10,8 +10,13 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/rs/zerolog"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"backend/internal/config"
 	"backend/internal/lib/email"
+	coveotel "backend/internal/otel"
 )
 
 func (j *JobService) InitHandlers(config *config.Config, logger *zerolog.Logger) {
@@ -65,18 +70,35 @@ func (j *JobService) handleDeliveryTask(ctx context.Context, t *asynq.Task) erro
 		return fmt.Errorf("invalid delivery id: %w", err)
 	}
 
+	ctx, span := otel.Tracer(coveotel.TracerName).Start(ctx, "job.delivery.handle")
+	defer span.End()
+	span.SetAttributes(attribute.String("delivery.id", deliveryID.String()))
+
 	if j.deliveryExecutor == nil {
-		return errors.New("delivery executor is not registered")
+		err := errors.New("delivery executor is not registered")
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return err
 	}
 
 	if execErr := j.deliveryExecutor.ExecuteDelivery(ctx, deliveryID); execErr != nil {
+		span.RecordError(execErr)
+		span.SetStatus(codes.Error, execErr.Error())
 		j.logger.Error().
 			Str("type", "delivery").
 			Str("delivery_id", deliveryID.String()).
+			Str("trace_id", coveotel.TraceID(ctx)).
 			Err(execErr).
 			Msg("Delivery attempt failed to persist")
 		return execErr
 	}
 
+	span.SetAttributes(attribute.String("delivery.outcome", "handled"))
+	j.logger.Info().
+		Str("type", "delivery").
+		Str("delivery_id", deliveryID.String()).
+		Str("trace_id", coveotel.TraceID(ctx)).
+		Str("outcome", "handled").
+		Msg("Delivery task finished")
 	return nil
 }

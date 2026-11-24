@@ -8,11 +8,17 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"syscall"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+
 	"backend/internal/config"
 	"backend/internal/lib/security"
+	coveotel "backend/internal/otel"
 )
 
 // ErrDestinationRejected marks a destination that failed SSRF validation. The
@@ -112,16 +118,36 @@ func secureControl(_, address string, _ syscall.RawConn) error {
 
 // Deliver sends one webhook request and returns the response metadata. A
 // non-nil error means no usable HTTP response was received.
-func (c *Client) Deliver(ctx context.Context, req Request) (Response, error) {
+func (c *Client) Deliver(ctx context.Context, req Request) (resp Response, err error) {
 	started := time.Now()
 
-	if err := c.validate(ctx, req.URL); err != nil {
-		return Response{Duration: time.Since(started)}, fmt.Errorf("%w: %w", ErrDestinationRejected, err)
+	ctx, span := otel.Tracer(coveotel.TracerName).Start(ctx, "webhook.deliver")
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, err.Error())
+		}
+		span.End()
+	}()
+
+	span.SetAttributes(attribute.String("http.method", http.MethodPost))
+	if u, parseErr := url.Parse(req.URL); parseErr == nil {
+		span.SetAttributes(attribute.String("http.url", u.Host+u.EscapedPath()))
 	}
 
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, req.URL, nil)
-	if err != nil {
-		return Response{Duration: time.Since(started)}, fmt.Errorf("%w: %w", ErrDestinationRejected, err)
+	if vErr := c.validate(ctx, req.URL); vErr != nil {
+		err = fmt.Errorf("%w: %w", ErrDestinationRejected, vErr)
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return Response{Duration: time.Since(started)}, err
+	}
+
+	httpReq, rErr := http.NewRequestWithContext(ctx, http.MethodPost, req.URL, nil)
+	if rErr != nil {
+		err = fmt.Errorf("%w: %w", ErrDestinationRejected, rErr)
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		return Response{Duration: time.Since(started)}, err
 	}
 	for key, values := range req.Headers {
 		for _, value := range values {
@@ -134,22 +160,26 @@ func (c *Client) Deliver(ctx context.Context, req Request) (Response, error) {
 		httpReq.Header.Set("Content-Type", "application/json")
 	}
 
-	resp, err := c.http.Do(httpReq)
+	httpResp, err := c.http.Do(httpReq)
 	if err != nil {
-		return Response{Duration: time.Since(started)}, fmt.Errorf("deliver webhook: %w", err)
+		err = fmt.Errorf("deliver webhook: %w", err)
+		return Response{Duration: time.Since(started)}, err
 	}
 	defer func() {
-		_ = resp.Body.Close()
+		_ = httpResp.Body.Close()
 	}()
 
-	body, readErr := io.ReadAll(io.LimitReader(resp.Body, c.cfg.MaxResponseBytes))
+	body, readErr := io.ReadAll(io.LimitReader(httpResp.Body, c.cfg.MaxResponseBytes))
 	if readErr != nil {
-		return Response{StatusCode: resp.StatusCode, Duration: time.Since(started)}, fmt.Errorf("read webhook response: %w", readErr)
+		err = fmt.Errorf("read webhook response: %w", readErr)
+		return Response{StatusCode: httpResp.StatusCode, Duration: time.Since(started)}, err
 	}
 
-	return Response{
-		StatusCode: resp.StatusCode,
+	resp = Response{
+		StatusCode: httpResp.StatusCode,
 		Body:       body,
 		Duration:   time.Since(started),
-	}, nil
+	}
+	span.SetAttributes(attribute.Int("http.response.status_code", resp.StatusCode))
+	return resp, nil
 }

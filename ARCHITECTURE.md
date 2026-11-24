@@ -159,9 +159,16 @@ internal/
 
 ## Observability
 
-1. **Structured Logging**: JSON logs via zerolog
-2. **Distributed Tracing**: OpenTelemetry integration
-3. **Metrics**: Prometheus-compatible metrics
+1. **Structured Logging**: JSON logs via zerolog. Delivery attempt logs carry
+   `delivery_id`, `event_id`, `endpoint_id`, `project_id`, `attempt`,
+   `status_code`, `duration_ms`, `outcome`, `is_replay`, `error` and `trace_id`.
+2. **Distributed Tracing**: OpenTelemetry spans for `delivery.execute`,
+   `delivery.claim`, `delivery.load_execution`, `webhook.deliver`,
+   `outbox.dispatch` and `job.delivery.handle`, with errors recorded on every
+   failure path. Trace IDs propagate into logs.
+3. **Metrics**: OpenTelemetry instruments for delivery outcomes, retries,
+   dead letters, outbox throughput and pending backlog, plus HTTP server
+   metrics from the middleware.
 4. **Request Tracking**: Unique request IDs per request
 5. **Health Checks**: Liveness and readiness probes
 

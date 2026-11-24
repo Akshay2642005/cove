@@ -110,6 +110,23 @@ func (r *OutboxRepository) Reschedule(ctx context.Context, id uuid.UUID, availab
 	return err
 }
 
+// PendingStats returns the number of pending outbox messages and the earliest
+// available_at among them. Used for observability.
+func (r *OutboxRepository) PendingStats(ctx context.Context) (int64, *time.Time, error) {
+	var (
+		count  int64
+		oldest *time.Time
+	)
+	err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(*), MIN(available_at)
+		FROM outbox_messages
+		WHERE status = 'pending'`).Scan(&count, &oldest)
+	if err != nil {
+		return 0, nil, err
+	}
+	return count, oldest, nil
+}
+
 // ResetStaleProcessing returns leased messages to the pending queue.
 func (r *OutboxRepository) ResetStaleProcessing(ctx context.Context) (int64, error) {
 	tag, err := r.pool.Exec(ctx, `
