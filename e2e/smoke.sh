@@ -12,7 +12,17 @@
 set -euo pipefail
 
 BASE="${BASE_URL:-http://localhost:8080}"
-RECEIVER="${RECEIVER_URL:-http://localhost:9090}"
+RECEIVER="${RECEIVER_URL:-}"
+
+if [[ -z "$RECEIVER" ]]; then
+  echo "ERROR: RECEIVER_URL must be a PUBLIC URL (Cove rejects localhost/private IPs for SSRF safety)." >&2
+  echo "       Options:" >&2
+  echo "         - webhook.site: RECEIVER_URL=https://webhook.site/<your-uuid>" >&2
+  echo "         - cloudflared tunnel: cloudflared tunnel --url http://localhost:9090" >&2
+  echo "           then RECEIVER_URL=https://<random>.trycloudflare.com" >&2
+  echo "       The local receiver (go run ./mocks/receiver) can still run behind the tunnel." >&2
+  exit 1
+fi
 CLERK_TOKEN="${CLERK_TOKEN:-}"
 
 if [[ -z "$CLERK_TOKEN" ]]; then

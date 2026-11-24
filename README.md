@@ -310,6 +310,9 @@ docker compose -f compose.yaml -f e2e/docker-compose.test.yml up -d --build
 
 # 2. Run the mock receiver directly (alternative to the compose service)
 go run ./mocks/receiver          # listens on :9090, PORT to override
+#    NOTE: Cove rejects localhost/private IPs as endpoint URLs (SSRF protection),
+#    so expose the receiver via a public URL for delivery testing, e.g.
+#    cloudflared tunnel --url http://localhost:9090  -> https://<random>.trycloudflare.com
 
 # 3. Exercise the full delivery flow. Token is minted automatically when
 #    COVE_AUTH__SECRET_KEY is a real Clerk key (sk_test_... / sk_live_...).
