@@ -16,9 +16,16 @@ RECEIVER="${RECEIVER_URL:-http://localhost:9090}"
 CLERK_TOKEN="${CLERK_TOKEN:-}"
 
 if [[ -z "$CLERK_TOKEN" ]]; then
-  echo "ERROR: set CLERK_TOKEN to a valid Clerk session JWT." >&2
-  echo "       (Create a user in Clerk, sign in via the frontend, copy the session token.)" >&2
-  exit 1
+  # Try to mint one automatically from the Clerk Backend API.
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if CLERK_TOKEN="$("$SCRIPT_DIR/get-clerk-token.sh" 2>/dev/null)"; then
+    export CLERK_TOKEN
+    echo "minted Clerk token automatically" >&2
+  else
+    echo "ERROR: set CLERK_TOKEN, or set CLERK_SECRET_KEY / COVE_AUTH__SECRET_KEY to mint one." >&2
+    echo "       Run ./e2e/get-clerk-token.sh manually for details." >&2
+    exit 1
+  fi
 fi
 
 auth() { echo "Authorization: Bearer $CLERK_TOKEN"; }
