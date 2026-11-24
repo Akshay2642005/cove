@@ -46,7 +46,7 @@ curl -fsS "$BASE/healthz" && echo
 echo "==> create project"
 PROJECT=$(curl -fsS -X POST "$BASE/api/v1/projects" \
   -H "$(auth)" -H "Content-Type: application/json" \
-  -d '{"name":"smoke-project"}')
+  -d "{\"name\":\"smoke-project-$(date +%s)\"}")
 echo "$PROJECT" | jq .
 PROJECT_ID=$(echo "$PROJECT" | jq -r '.id')
 
@@ -58,6 +58,11 @@ echo "$ENDPOINT" | jq .
 ENDPOINT_ID=$(echo "$ENDPOINT" | jq -r '.id')
 SECRET=$(echo "$ENDPOINT" | jq -r '.secret')
 echo "endpoint secret (save for verification): $SECRET"
+
+echo "==> subscribe endpoint to order.created"
+curl -fsS -X PUT "$BASE/api/v1/endpoints/$ENDPOINT_ID/subscriptions" \
+  -H "$(auth)" -H "X-Cove-Project: $PROJECT_ID" -H "Content-Type: application/json" \
+  -d '{"event_types":["order.created"]}' | jq .
 
 echo "==> create project API key"
 APIKEY=$(curl -fsS -X POST "$BASE/api/v1/api-keys" \
