@@ -19,44 +19,44 @@ export const metadata = {
 
 export default function BlogIndexPage() {
   return (
-    <section className="relative border-b border-border scroll-mt-20">
+    <section className="relative border-b border-dashed border-border scroll-mt-20">
       <CornerMarks />
-      <div className="mx-auto max-w-[1152px] px-3 py-16 md:py-24">
-        <p className="eyebrow">From the engineering log</p>
-        <h1 className="mt-4 max-w-[820px] text-[1.75rem] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[2.25rem] md:leading-[1.1] md:tracking-[-0.03em]">
+      <div className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 md:py-28 lg:px-14">
+        <p className="eyebrow">Journal</p>
+        <h1 className="mt-5 max-w-[880px] font-heading text-[30px] leading-[1.05] font-normal tracking-tight text-balance md:text-[44px]">
           We publish the measurements.{" "}
           <span className="text-muted-foreground">
             Design notes and lessons from building the delivery path.
           </span>
         </h1>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <Link
               key={post.slug}
               href={`/blog/${post.slug}`}
               className="group block h-full"
             >
-              <Card className="h-full bg-card transition-colors group-hover:border-primary/40">
+              <Card className="panel h-full gap-4 py-5 transition-colors group-hover:border-primary/40">
                 <CardHeader className="gap-3">
                   <div className="flex items-center gap-3">
                     <Badge variant="mono">{post.tag}</Badge>
-                    <span className="font-mono text-xs text-hr-dim">
+                    <span className="font-mono text-[11px] text-hr-dim">
                       {post.date}
                     </span>
                   </div>
-                  <CardTitle className="text-base leading-snug font-medium">
+                  <CardTitle className="font-heading text-[19px] leading-[1.15] font-normal group-hover:text-primary">
                     {post.title}
                   </CardTitle>
-                  <CardDescription className="text-sm leading-relaxed">
+                  <CardDescription className="text-[13px] leading-relaxed">
                     {post.excerpt}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-muted-foreground">
+                <CardContent className="mt-auto flex items-center justify-between">
+                  <span className="font-mono text-[11px] text-muted-foreground">
                     {post.readingTime}
                   </span>
-                  <span className="flex items-center gap-1 font-mono text-xs text-primary transition-transform group-hover:translate-x-0.5">
+                  <span className="flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.12em] text-primary transition-transform group-hover:translate-x-0.5">
                     Read it
                     <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   </span>

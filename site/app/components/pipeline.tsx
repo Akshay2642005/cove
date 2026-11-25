@@ -74,18 +74,18 @@ const stream = [
 
 export function Pipeline() {
   return (
-    <section id="pipeline" className="relative scroll-mt-20 border-b border-border">
+    <section id="pipeline" className="relative scroll-mt-20 border-b border-dashed border-border">
       <CornerMarks />
-      <div className="mx-auto max-w-[1152px] px-3 py-16 md:py-24">
-        <p className="eyebrow">Delivery pipeline</p>
-        <h2 className="mt-4 max-w-[820px] text-[1.75rem] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[2.25rem] md:leading-[1.1] md:tracking-[-0.03em]">
+      <div className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 md:py-28 lg:px-14">
+        <p className="eyebrow">03 / pipeline</p>
+        <h2 className="mt-5 max-w-[880px] font-heading text-[28px] leading-[1.05] font-normal tracking-tight text-balance md:text-[40px]">
           One transaction in, one guaranteed delivery out.{" "}
           <span className="text-muted-foreground">
             Your database is the source of truth. The queue is just transport.
           </span>
         </h2>
 
-        <div className="mt-12 overflow-hidden rounded-xl border border-border bg-card shadow-[0_1px_0_rgba(22,33,29,0.04)]">
+        <div className="panel mt-12 overflow-hidden">
           <div className="grid-field">
             <div className="grid gap-px bg-border grid-cols-1 lg:grid-cols-5">
               {stages.map((stage) => (
@@ -113,15 +113,44 @@ export function Pipeline() {
                   <span className="font-mono text-xs text-muted-foreground">
                     {stage.id}
                   </span>
-                  <span className="font-mono text-sm font-medium text-primary">
+                  <span className="font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-primary">
                     {stage.title}
                   </span>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
+                  <p className="text-[13px] leading-relaxed text-muted-foreground">
                     {stage.description}
                   </p>
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+
+        <div className="terminal mt-6">
+          <div className="terminal-titlebar">
+            <span className="terminal-dot" />
+            <span className="terminal-dot" />
+            <span className="terminal-dot" />
+            <span className="ml-2 font-mono text-[11px] tracking-[0.08em] text-muted-foreground">
+              cove · delivery stream
+            </span>
+          </div>
+          <div className="terminal-body">
+            {stream.map((line) => (
+              <div
+                key={`${line.time}-${line.head}`}
+                className="flex flex-col gap-0.5 py-1 sm:flex-row sm:items-baseline sm:gap-4"
+              >
+                <span className="font-mono text-[11px] text-hr-dim sm:w-24 sm:shrink-0">
+                  {line.time}
+                </span>
+                <span className={`font-mono text-[12px] ${line.tone}`}>
+                  {line.head}
+                </span>
+                <span className="font-mono text-[12px] text-hr-dim sm:ml-auto sm:text-right">
+                  {line.tail}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       </div>

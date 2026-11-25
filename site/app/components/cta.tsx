@@ -5,18 +5,18 @@ import { CornerMarks } from "@/app/components/corner-marks";
 
 export function CTA() {
   return (
-    <section className="relative isolate border-b border-border py-24 md:py-32">
-      <CornerMarks />
+    <section className="relative isolate border-b border-dashed border-border py-28 md:py-36">
+      <CornerMarks top bottom />
       <div
         aria-hidden="true"
         className="dot-field-edge pointer-events-none absolute inset-0"
       />
-      <div className="relative mx-auto max-w-[672px] px-3 text-center">
-        <p className="eyebrow">Start shipping</p>
-        <h2 className="mt-4 text-[2.25rem] leading-[1.06] font-medium tracking-[-0.03em] text-balance md:text-[2.75rem]">
+      <div className="relative mx-auto max-w-[720px] px-5 text-center sm:px-8">
+        <p className="kicker justify-center">Start shipping</p>
+        <h2 className="mt-6 font-heading text-[30px] leading-[1.02] font-normal tracking-tight text-balance md:text-[44px]">
           Ship webhooks your customers can rely on.
         </h2>
-        <p className="mt-5 text-base text-muted-foreground md:text-lg">
+        <p className="mx-auto mt-6 max-w-[46ch] text-[15px] leading-[1.75] text-muted-foreground">
           Start with one endpoint. Keep the full delivery history.
         </p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-3">

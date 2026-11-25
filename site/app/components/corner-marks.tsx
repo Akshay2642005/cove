@@ -12,20 +12,20 @@ export function CornerMarks({
     >
       {top && (
         <>
-          <span className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 select-none font-mono text-sm leading-none text-muted-foreground">
+          <span className="absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 select-none font-mono text-xs leading-none text-foreground/30">
             +
           </span>
-          <span className="absolute right-0 top-0 translate-x-1/2 -translate-y-1/2 select-none font-mono text-sm leading-none text-muted-foreground">
+          <span className="absolute right-0 top-0 translate-x-1/2 -translate-y-1/2 select-none font-mono text-xs leading-none text-foreground/30">
             +
           </span>
         </>
       )}
       {bottom && (
         <>
-          <span className="absolute bottom-0 left-0 -translate-x-1/2 translate-y-1/2 select-none font-mono text-sm leading-none text-muted-foreground">
+          <span className="absolute bottom-0 left-0 -translate-x-1/2 translate-y-1/2 select-none font-mono text-xs leading-none text-foreground/30">
             +
           </span>
-          <span className="absolute bottom-0 right-0 translate-x-1/2 translate-y-1/2 select-none font-mono text-sm leading-none text-muted-foreground">
+          <span className="absolute bottom-0 right-0 translate-x-1/2 translate-y-1/2 select-none font-mono text-xs leading-none text-foreground/30">
             +
           </span>
         </>

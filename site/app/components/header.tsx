@@ -44,16 +44,18 @@ function GitHubIcon(props: React.SVGProps<SVGSVGElement>) {
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1152px] items-center justify-between px-3">
+    <header className="sticky top-0 z-50 border-b border-dashed border-border bg-background/80 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-5 sm:px-8 lg:px-14">
         <Link href="/" className="flex items-center gap-2.5">
           <Logo className="size-8" />
-          <span className="text-[15px] font-semibold tracking-tight">Cove</span>
+          <span className="font-heading text-[15px] leading-none tracking-tight">
+            Cove
+          </span>
         </Link>
 
         <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-1 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none">
+            <DropdownMenuTrigger className="flex items-center gap-1 rounded-md px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 outline-none">
               Product
               <ChevronDown className="size-3.5" />
             </DropdownMenuTrigger>
@@ -72,7 +74,7 @@ export function Header() {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-md px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
             >
               {link.label}
             </Link>
@@ -103,7 +105,7 @@ export function Header() {
               <Menu className="size-4" />
             </SheetTrigger>
             <SheetContent side="right" className="w-80 gap-0">
-              <SheetHeader className="border-b border-border">
+              <SheetHeader className="border-b border-dashed border-border">
                 <SheetTitle>
                   <span className="flex items-center gap-2.5">
                     <Logo className="size-7" />
@@ -119,7 +121,7 @@ export function Header() {
                   <Link
                     key={`${link.label}-${link.href}-${i}`}
                     href={link.href}
-                    className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="rounded-md px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     {link.label}
                   </Link>

@@ -48,38 +48,53 @@ const states = [
 
 export function Lifecycle() {
   return (
-    <section id="lifecycle" className="relative scroll-mt-20 border-b border-border">
+    <section id="lifecycle" className="relative scroll-mt-20 border-b border-dashed border-border">
       <CornerMarks />
-      <div className="mx-auto max-w-[1152px] px-3 py-16 md:py-24">
-        <p className="eyebrow">Delivery lifecycle</p>
-        <h2 className="mt-4 max-w-[820px] text-[1.75rem] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[2.25rem] md:leading-[1.1] md:tracking-[-0.03em]">
-          Every delivery, accounted for.{" "}
-          <span className="text-muted-foreground">
-            One clear state for every attempt — nothing disappears into a queue.
-          </span>
-        </h2>
+      <div className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 md:py-28 lg:px-14">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+          <div>
+            <p className="eyebrow">01 / lifecycle</p>
+            <h2 className="mt-5 font-heading text-[28px] leading-[1.05] font-normal tracking-tight text-balance md:text-[40px]">
+              Every delivery, accounted for.{" "}
+              <span className="text-muted-foreground">
+                One clear state for every attempt.
+              </span>
+            </h2>
+            <p className="mt-6 max-w-[36ch] text-[15px] leading-[1.75] text-muted-foreground">
+              Nothing disappears into a queue. Each attempt carries a state you
+              can query, trace, and replay.
+            </p>
+          </div>
 
-      <div className="mt-12">
-        <Accordion defaultValue={["01"]} className="border-t border-border">
-          {states.map((state) => (
-            <AccordionItem key={state.id} value={state.id}>
-              <AccordionTrigger className="py-4">
-                <span className="flex items-baseline gap-3">
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {state.id}/
+          <Accordion
+            defaultValue={["01"]}
+            className="border-t border-dashed border-border"
+          >
+            {states.map((state) => (
+              <AccordionItem
+                key={state.id}
+                value={state.id}
+                className="border-dashed"
+              >
+                <AccordionTrigger className="py-5">
+                  <span className="flex items-baseline gap-3">
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {state.id}/
+                    </span>
+                    <span
+                      className={`font-mono text-[15px] font-medium ${state.tone}`}
+                    >
+                      {state.name}
+                    </span>
                   </span>
-                  <span className={`font-mono text-sm font-medium ${state.tone}`}>
-                    {state.name}
-                  </span>
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="max-w-[640px] text-[15px] leading-relaxed text-muted-foreground">
-                {state.description}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
+                </AccordionTrigger>
+                <AccordionContent className="max-w-[640px] pb-5 text-[14px] leading-[1.75] text-muted-foreground">
+                  {state.description}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </div>
       </div>
     </section>
   );

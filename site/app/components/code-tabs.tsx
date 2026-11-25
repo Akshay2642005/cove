@@ -19,32 +19,36 @@ export function CodeTabs() {
   return (
     <section
       id="integrate"
-      className="relative scroll-mt-20 border-b border-border py-16 md:py-24"
+      className="relative scroll-mt-20 border-b border-dashed border-border py-20 md:py-28"
     >
       <CornerMarks />
-      <div className="mx-auto max-w-[1152px] px-3 md:px-4">
-        <h2 className="max-w-4xl font-medium text-balance text-[1.75rem] leading-[1.15] tracking-[-0.025em] md:text-[2.25rem] md:leading-[1.1] md:tracking-[-0.03em]">
+      <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-14">
+        <p className="eyebrow">04 / integrate</p>
+        <h2 className="mt-5 max-w-[880px] font-heading text-[28px] leading-[1.05] font-normal tracking-tight text-balance md:text-[40px]">
           <span className="text-foreground">Three steps to your first delivery.</span>{" "}
           <span className="text-muted-foreground">
-            Publish an event, verify the signature, replay when you need to.
+            Publish, verify, replay.
           </span>
         </h2>
 
-        <div className="mt-12 flex flex-col gap-6">
-          <p className="text-base leading-relaxed text-muted-foreground text-pretty">
+        <div className="mt-12 flex flex-col gap-8">
+          <p className="max-w-[560px] text-[15px] leading-[1.75] text-muted-foreground text-pretty">
             The API, the SDKs, and the webhook receiver all speak the same four
             verbs. Pick a language — the rest is copy-paste.
           </p>
           <dl className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-            {verbs.map((item) => (
+            {verbs.map((item, i) => (
               <div
                 key={item.verb}
-                className="flex flex-col gap-1 border-t border-border pt-4"
+                className="flex flex-col gap-2 border-t border-dashed border-border pt-4"
               >
-                <dt className="font-mono text-sm font-medium text-primary">
+                <span className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <dt className="font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-primary">
                   {item.verb}
                 </dt>
-                <dd className="text-sm leading-relaxed text-muted-foreground">
+                <dd className="text-[13px] leading-relaxed text-muted-foreground">
                   {item.description}
                 </dd>
               </div>

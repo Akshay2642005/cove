@@ -10,20 +10,20 @@ const stats = [
 
 export function StatsStrip() {
   return (
-    <section className="relative border-b border-border bg-card/60">
+    <section className="relative border-b border-dashed border-border bg-card/60">
       <CornerMarks />
-      <div className="mx-auto grid max-w-6xl grid-cols-2 px-3 lg:grid-cols-4">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-2 px-5 sm:px-8 lg:grid-cols-4 lg:px-14">
         {stats.map((stat, i) => (
           <div
             key={stat.label}
             className={cn(
-              "px-2 py-9 text-center sm:px-6",
-              i < 2 && "border-b border-border lg:border-b-0",
-              i % 2 === 1 && "border-l border-border",
-              i === 2 && "lg:border-l lg:border-border",
+              "px-2 py-10 text-center sm:px-6",
+              i < 2 && "border-b border-dashed border-border lg:border-b-0",
+              i % 2 === 1 && "border-l border-dashed border-border",
+              i === 2 && "lg:border-l lg:border-dashed lg:border-border",
             )}
           >
-            <p className="whitespace-nowrap font-mono text-[24px] leading-none tracking-tight sm:text-[32px]">
+            <p className="whitespace-nowrap font-heading text-[18px] leading-none tracking-tight sm:text-[28px] lg:text-[32px]">
               {stat.value}
             </p>
             <p className="eyebrow mt-3">{stat.label}</p>

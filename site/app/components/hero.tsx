@@ -280,7 +280,7 @@ function HeroArt() {
       </g>
 
       {/* labels */}
-      <g fontFamily="var(--font-plex-mono)" fontSize="10" letterSpacing="1.6" fill="var(--hr-dim)">
+      <g fontFamily="var(--font-mono)" fontSize="10" letterSpacing="1.6" fill="var(--hr-dim)">
         <text x={queue.x} y={queue.y - 18} textAnchor="middle">
           QUEUE
         </text>
@@ -293,7 +293,7 @@ function HeroArt() {
       </g>
 
       {/* status readout */}
-      <g fontFamily="var(--font-plex-mono)" fontSize="11" letterSpacing="0.04em">
+      <g fontFamily="var(--font-mono)" fontSize="11" letterSpacing="0.04em">
         <text x={endpoint.x + 40} y={endpoint.y - 6} fill={TEAL}>
           <animate
             attributeName="opacity"
@@ -315,18 +315,19 @@ const chips = ["HMAC-SHA256", "At-least-once", "Idempotent publish", "Replay"];
 
 export function Hero() {
   return (
-    <section className="relative border-b border-border">
+    <section className="relative border-b border-dashed border-border">
       <CornerMarks top bottom />
-      <div className="relative mx-auto grid max-w-[1152px] items-center gap-12 px-3 pt-16 pb-14 md:pt-24 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-28 lg:pb-20">
+      <div className="relative mx-auto grid max-w-[1280px] items-center gap-14 px-5 pt-10 pb-12 sm:px-8 md:pt-14 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.2fr)] lg:gap-16 lg:px-14 lg:pt-16 lg:pb-20">
         <div className="max-w-[620px]">
-          <p className="eyebrow rise">Webhook delivery for engineering teams</p>
-          <h1 className="rise rise-1 mt-5 text-[44px] leading-[1.04] font-normal tracking-[-0.025em] text-balance sm:text-[52px] lg:text-[58px]">
-            Webhook delivery you can trust.
-            <span className="mt-1 block text-muted-foreground">
+          <p className="kicker rise">Webhook delivery for engineering teams</p>
+          <h1 className="rise rise-1 mt-6 font-heading text-[34px] leading-[1.02] font-normal tracking-[-0.01em] text-balance sm:text-[42px] lg:text-[52px]">
+            Webhook delivery you can{" "}
+            <span className="font-pixel-line text-primary">trust.</span>
+            <span className="mt-3 block text-[0.62em] leading-[1.1] text-muted-foreground">
               Publish once. We handle the rest.
             </span>
           </h1>
-          <p className="rise rise-2 mt-6 max-w-[540px] text-base leading-relaxed text-muted-foreground sm:text-lg">
+          <p className="rise rise-2 mt-7 max-w-[520px] text-[15px] leading-[1.75] text-muted-foreground">
             Cove accepts events over a signed API and delivers them to your
             endpoints with guaranteed delivery, automatic retries, cryptographic
             signatures, and a complete history you can replay at any time.
@@ -371,7 +372,7 @@ export function Hero() {
                   style={{ animationDelay: step.delay }}
                 >
                   <span className="flex items-center gap-2 font-mono text-xs font-medium text-primary">
-                    <span className="step-badge flex size-5 items-center justify-center rounded-full border border-primary/40 bg-primary/10 text-[10px]">
+                    <span className="step-badge flex size-5 items-center justify-center rounded-sm border border-primary/40 bg-primary/10 text-[10px]">
                       {step.n}
                     </span>
                     {step.t}

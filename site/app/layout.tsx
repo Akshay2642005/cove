@@ -1,21 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Chivo_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/app/components/header";
 import { Footer } from "@/app/components/footer";
 import { ViewportFrame } from "@/app/components/viewport-frame";
 
-const plexSans = IBM_Plex_Sans({
-  variable: "--font-plex-sans",
+const chivoMono = Chivo_Mono({
+  variable: "--font-chivo-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
   display: "swap",
 });
 
@@ -38,13 +30,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plexSans.variable} ${plexMono.variable} h-full antialiased`}
+      className={`${chivoMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         <ViewportFrame />
         <Header />
         <main className="flex-1">
-          <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col lg:border-x lg:border-border">
+          <div className="rail mx-auto flex w-full max-w-[1280px] flex-1 flex-col">
             {children}
           </div>
         </main>

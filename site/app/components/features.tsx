@@ -51,19 +51,18 @@ const features = [
 
 export function Features() {
   return (
-    <section id="security" className="relative border-b border-border scroll-mt-20">
+    <section id="security" className="relative border-b border-dashed border-border scroll-mt-20">
       <CornerMarks />
-      <div className="mx-auto max-w-[1152px] px-3 py-16 md:py-24">
-        <p className="eyebrow">Built for production</p>
-        <h2 className="mt-4 max-w-[820px] text-[1.75rem] leading-[1.15] font-medium tracking-[-0.025em] text-balance md:text-[2.25rem] md:leading-[1.1] md:tracking-[-0.03em]">
+      <div className="mx-auto max-w-[1280px] px-5 py-20 sm:px-8 md:py-28 lg:px-14">
+        <p className="eyebrow">02 / capabilities</p>
+        <h2 className="mt-5 max-w-[880px] font-heading text-[28px] leading-[1.05] font-normal tracking-tight text-balance md:text-[40px]">
           Everything you need for reliable delivery.{" "}
           <span className="text-muted-foreground">
-            Signing, retries, idempotency, replay, and protection — built into
-            every request.
+            Signing, retries, idempotency, replay, and protection.
           </span>
         </h2>
 
-        <div className="mt-12 overflow-hidden rounded-xl border border-border shadow-[0_1px_0_rgba(22,33,29,0.04)]">
+        <div className="panel mt-12 overflow-hidden">
           <div className="grid gap-px bg-border md:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => {
               const Icon = feature.icon;
@@ -89,10 +88,10 @@ export function Features() {
                       ⌟
                     </span>
                   </span>
-                  <span className="flex size-9 items-center justify-center rounded-lg border border-border bg-card text-primary">
+                  <span className="flex size-9 items-center justify-center rounded-md border border-border bg-card text-primary">
                     <Icon data-icon="inline-start" aria-hidden="true" />
                   </span>
-                  <h3 className="font-mono text-sm font-medium">
+                  <h3 className="font-mono text-[13px] font-medium uppercase tracking-[0.08em]">
                     {feature.title}
                   </h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
