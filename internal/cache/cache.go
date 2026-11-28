@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"net"
 	"strings"
 	"time"
 
@@ -25,6 +26,23 @@ type Cache struct {
 	prefix             string
 	defaultTTL         time.Duration
 	slowQueryThreshold time.Duration
+}
+
+// redisTLSConfig builds a TLS configuration with SNI set. Azure Managed Redis
+// rejects handshakes that omit ServerName even when certificate verification
+// is otherwise enabled.
+func redisTLSConfig(cfg config.RedisConfig) *tls.Config {
+	serverName := cfg.Address
+	if idx := strings.IndexByte(serverName, ','); idx >= 0 {
+		serverName = serverName[:idx]
+	}
+	if host, _, err := net.SplitHostPort(serverName); err == nil {
+		serverName = host
+	}
+	return &tls.Config{
+		ServerName:         serverName,
+		InsecureSkipVerify: cfg.TLSSkipVerify,
+	}
 }
 
 // New creates a new Cache from the Redis configuration.
@@ -108,9 +126,7 @@ func newSingleClient(cfg config.RedisConfig) *redis.Client {
 	}
 
 	if cfg.TLSEnabled {
-		opts.TLSConfig = &tls.Config{
-			InsecureSkipVerify: cfg.TLSSkipVerify,
-		}
+		opts.TLSConfig = redisTLSConfig(cfg)
 	}
 
 	return redis.NewClient(opts)
@@ -135,9 +151,7 @@ func newClusterClient(cfg config.RedisConfig) *redis.ClusterClient {
 	}
 
 	if cfg.TLSEnabled {
-		opts.TLSConfig = &tls.Config{
-			InsecureSkipVerify: cfg.TLSSkipVerify,
-		}
+		opts.TLSConfig = redisTLSConfig(cfg)
 	}
 
 	return redis.NewClusterClient(opts)
@@ -163,9 +177,7 @@ func newSentinelClient(cfg config.RedisConfig) *redis.Client {
 	}
 
 	if cfg.TLSEnabled {
-		opts.TLSConfig = &tls.Config{
-			InsecureSkipVerify: cfg.TLSSkipVerify,
-		}
+		opts.TLSConfig = redisTLSConfig(cfg)
 	}
 
 	return redis.NewFailoverClient(opts)
