@@ -1,0 +1,22 @@
+config:
+  cove-infra:location: centralindia
+  cove-infra:image: ghcr.io/akshay2642005/cove:latest
+  cove-infra:cpu: "0.25"
+  cove-infra:memory: 0.5Gi
+  cove-infra:minReplicas: "0"
+  cove-infra:maxReplicas: "1"
+  cove-infra:databaseAdminLogin: coveadmin
+  cove-infra:databaseName: cove
+  cove-infra:registryUsername: akshay2642005
+  cove-infra:budgetAmount: "1"
+  cove-infra:budgetEnabled: "true"
+  cove-infra:databaseAdminPassword:
+    secure: AAABAFbxkHiOpdEAWzSFNq5758PSKJUrRA2rXe1osmWvuJiA1aYMHy4/2pHmR0ClOMu7lsZI37ETmCPL+s1E+J2NFazygdY3uP/6vQ==
+  cove-infra:authSecretKey:
+    secure: AAABAEDtRBeKWe4pWEVCevdF100cXCTAov8BCfFH0Imz3HgEzQ/IJ1oOG5br4CWACbQraotuEhixN+JmrZ4iBdxEKmlIqSvFWh3JMJHyFacgDkIIuTb+pNwHl3t0FXyw
+  cove-infra:authEncryptionKey:
+    secure: AAABAIXPFATm9x3qfFvAOYf6Y9tHJUAxn4BbPPwKmEqlFEdiy84jXZKBi7SafLQ8N4e8dLeXw2xhcBjzoCOLo7gtrzgQLoIM34QAmjXVlnqFsD5QwQfdQj8BD9IcUR+M
+  cove-infra:resendApiKey:
+    secure: AAABAHHwGMH47dnB2HcNtsiuWmXl985LGpZA8YJvyls=
+  cove-infra:registryPassword:
+    secure: AAABAMf93WNHbaiHCIXkHmXn6fdY7riAsw3dyLXBInMHwO+mJvpY/FpjXzE65/L+nSva9Fw+GDLRR0ZlPNm2565nJuHDjvpT

@@ -36,3 +36,6 @@ mocks/receiver/receiver
 site/node_modules/
 site/.next/
 site/out/
+
+# Pulumi local state and history
+.pulumi/
