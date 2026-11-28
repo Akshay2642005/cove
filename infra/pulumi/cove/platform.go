@@ -65,22 +65,19 @@ func NewPlatform(ctx *pulumi.Context, name string, args *PlatformArgs, opts ...p
 	}
 
 	redisName := fmt.Sprintf("cove-redis-%s", stackName)
-	redisCache, redisPassword, err := newRedis(ctx, redisName, resourceGroupName, location, args.Redis.Capacity, args.Tags)
+	redisCache, redisPassword, err := newRedis(ctx, redisName, resourceGroup, location, args.Redis.Capacity, args.Tags)
 	if err != nil {
 		return nil, fmt.Errorf("create redis: %w", err)
 	}
 
 	workspaceName := fmt.Sprintf("cove-logs-%s", stackName)
-	workspace, sharedKeys, err := newWorkspace(ctx, workspaceName, resourceGroupName, location, args.Tags)
+	workspace, sharedKey, err := newWorkspace(ctx, workspaceName, resourceGroupName, resourceGroup, location, args.Tags)
 	if err != nil {
 		return nil, fmt.Errorf("create log analytics workspace: %w", err)
 	}
-	if sharedKeys.PrimarySharedKey == nil {
-		return nil, fmt.Errorf("log analytics shared key is nil")
-	}
 	logAnalytics := &LogAnalyticsArgs{
 		CustomerID: workspace.CustomerId,
-		SharedKey:  asStringInput(pulumi.ToSecret(pulumi.String(*sharedKeys.PrimarySharedKey))),
+		SharedKey:  sharedKey,
 	}
 
 	appName := fmt.Sprintf("cove-%s", stackName)

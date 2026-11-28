@@ -1,20 +1,19 @@
 package cove
 
 import (
-	"fmt"
-
 	"github.com/pulumi/pulumi-azure-native-sdk/redis/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-func newRedis(ctx *pulumi.Context, name, resourceGroupName, location string, capacity int, tags map[string]string) (*redis.Redis, pulumi.Output, error) {
+func newRedis(ctx *pulumi.Context, name string, resourceGroup *resources.ResourceGroup, location string, capacity int, tags map[string]string) (*redis.Redis, pulumi.Output, error) {
 	if capacity < 0 {
 		capacity = 0
 	}
 
 	cache, err := redis.NewRedis(ctx, name, &redis.RedisArgs{
 		Location:          pulumi.String(location),
-		ResourceGroupName: pulumi.String(resourceGroupName),
+		ResourceGroupName: resourceGroup.Name,
 		Sku: &redis.SkuArgs{
 			Name:     pulumi.String("Basic"),
 			Family:   pulumi.String("C"),
@@ -30,17 +29,6 @@ func newRedis(ctx *pulumi.Context, name, resourceGroupName, location string, cap
 		return nil, nil, err
 	}
 
-	keys, err := redis.ListRedisKeys(ctx, &redis.ListRedisKeysArgs{
-		ResourceGroupName: resourceGroupName,
-		Name:              name,
-	})
-	if err != nil {
-		return nil, nil, fmt.Errorf("read redis keys: %w", err)
-	}
-	if keys.PrimaryKey == "" {
-		return nil, nil, fmt.Errorf("redis primary key is empty")
-	}
-
-	password := pulumi.ToSecret(pulumi.String(keys.PrimaryKey))
+	password := pulumi.ToSecret(cache.AccessKeys.PrimaryKey())
 	return cache, password, nil
 }

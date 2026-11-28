@@ -2,13 +2,14 @@ package cove
 
 import (
 	"github.com/pulumi/pulumi-azure-native-sdk/operationalinsights/v3"
+	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-func newWorkspace(ctx *pulumi.Context, name, resourceGroupName, location string, tags map[string]string) (*operationalinsights.Workspace, *operationalinsights.GetWorkspaceSharedKeysResult, error) {
+func newWorkspace(ctx *pulumi.Context, name, resourceGroupName string, resourceGroup *resources.ResourceGroup, location string, tags map[string]string) (*operationalinsights.Workspace, pulumi.StringOutput, error) {
 	workspace, err := operationalinsights.NewWorkspace(ctx, name, &operationalinsights.WorkspaceArgs{
 		Location:          pulumi.String(location),
-		ResourceGroupName: pulumi.String(resourceGroupName),
+		ResourceGroupName: resourceGroup.Name,
 		Sku: &operationalinsights.WorkspaceSkuArgs{
 			Name: pulumi.String("PerGB2018"),
 		},
@@ -19,16 +20,20 @@ func newWorkspace(ctx *pulumi.Context, name, resourceGroupName, location string,
 		Tags: toStringMap(tags),
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, pulumi.StringOutput{}, err
 	}
 
-	keys, err := operationalinsights.GetWorkspaceSharedKeys(ctx, &operationalinsights.GetWorkspaceSharedKeysArgs{
-		ResourceGroupName: resourceGroupName,
-		WorkspaceName:     name,
+	keys := operationalinsights.GetWorkspaceSharedKeysOutput(ctx, operationalinsights.GetWorkspaceSharedKeysOutputArgs{
+		ResourceGroupName: resourceGroup.Name,
+		WorkspaceName:     workspace.Name,
 	})
-	if err != nil {
-		return nil, nil, err
-	}
 
-	return workspace, keys, nil
+	sharedKey := keys.PrimarySharedKey().ApplyT(func(value *string) string {
+		if value == nil {
+			return ""
+		}
+		return *value
+	}).(pulumi.StringOutput)
+
+	return workspace, sharedKey, nil
 }
