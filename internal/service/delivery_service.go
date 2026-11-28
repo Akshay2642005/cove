@@ -198,7 +198,9 @@ func (s *DeliveryService) RecoverStale(ctx context.Context) (int, error) {
 			if delivery.Attempts >= s.cfg.MaxAttempts {
 				return s.deliveries.MarkFailed(ctx, tx, delivery.ID, nil, "delivery lease expired")
 			}
-			next := s.Now().UTC()
+			// Schedule slightly in the past so a retry is immediately claimable
+			// even when the service clock is ahead of the database clock.
+			next := s.Now().UTC().Add(-time.Second)
 			if schedErr := s.deliveries.MarkRetryScheduled(ctx, tx, delivery.ID, next, nil, "delivery lease expired"); schedErr != nil {
 				return schedErr
 			}
