@@ -47,6 +47,7 @@ type Response struct {
 type Client struct {
 	cfg      config.DeliveryConfig
 	validate URLValidator
+	policy   *security.DestinationPolicy
 	http     *http.Client
 }
 
@@ -56,7 +57,7 @@ func NewClient(cfg config.DeliveryConfig, validator URLValidator) *Client {
 	if validator == nil {
 		validator = security.ValidateDestinationURL
 	}
-	return newClient(cfg, validator, secureControl)
+	return newClient(cfg, validator, secureControl, nil)
 }
 
 // NewClientWithControl builds a client with an injectable URL validator and
@@ -69,10 +70,52 @@ func NewClientWithControl(cfg config.DeliveryConfig, validator URLValidator, con
 	if control == nil {
 		control = func(network, address string, c syscall.RawConn) error { return nil }
 	}
-	return newClient(cfg, validator, control)
+	return newClient(cfg, validator, control, nil)
 }
 
-func newClient(cfg config.DeliveryConfig, validator URLValidator, control func(network, address string, c syscall.RawConn) error) *Client {
+// NewClientWithPolicy builds a client that applies the supplied SSRF policy at
+// validation and connection time. A nil policy keeps the default strict
+// behaviour.
+func NewClientWithPolicy(cfg config.DeliveryConfig, validator URLValidator, policy *security.DestinationPolicy) *Client {
+	if validator == nil {
+		p := policy
+		validator = func(ctx context.Context, raw string) error {
+			return security.ValidateDestinationURLWithPolicy(ctx, raw, p)
+		}
+	}
+	control := func(network, address string, c syscall.RawConn) error {
+		err := security.NewConnectionControl(policy)(network, address, c)
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrDestinationRejected, err)
+		}
+		return nil
+	}
+	return newClient(cfg, validator, control, policy)
+}
+
+// NewClientWithControlAndPolicy builds a client with an injectable validator and
+// control plus a destination policy. Tests use it to simulate rebinding and
+// allowlisted destinations.
+func NewClientWithControlAndPolicy(cfg config.DeliveryConfig, validator URLValidator, control func(network, address string, c syscall.RawConn) error, policy *security.DestinationPolicy) *Client {
+	if validator == nil {
+		p := policy
+		validator = func(ctx context.Context, raw string) error {
+			return security.ValidateDestinationURLWithPolicy(ctx, raw, p)
+		}
+	}
+	if control == nil {
+		control = func(network, address string, c syscall.RawConn) error {
+			err := security.NewConnectionControl(policy)(network, address, c)
+			if err != nil {
+				return fmt.Errorf("%w: %w", ErrDestinationRejected, err)
+			}
+			return nil
+		}
+	}
+	return newClient(cfg, validator, control, policy)
+}
+
+func newClient(cfg config.DeliveryConfig, validator URLValidator, control func(network, address string, c syscall.RawConn) error, policy *security.DestinationPolicy) *Client {
 	cfg = config.NormalizeDeliveryConfig(cfg)
 	dialer := &net.Dialer{
 		Timeout:   cfg.ConnectTimeout,
@@ -91,6 +134,7 @@ func newClient(cfg config.DeliveryConfig, validator URLValidator, control func(n
 	return &Client{
 		cfg:      cfg,
 		validate: validator,
+		policy:   policy,
 		http: &http.Client{
 			Transport: transport,
 			Timeout:   cfg.Timeout,
@@ -101,17 +145,10 @@ func newClient(cfg config.DeliveryConfig, validator URLValidator, control func(n
 	}
 }
 
-func secureControl(_, address string, _ syscall.RawConn) error {
-	host, _, err := net.SplitHostPort(address)
+func secureControl(network, address string, _ syscall.RawConn) error {
+	err := security.NewConnectionControl(nil)(network, address, nil)
 	if err != nil {
-		return fmt.Errorf("invalid destination address: %w", err)
-	}
-	ip := net.ParseIP(host)
-	if ip == nil {
-		return fmt.Errorf("invalid destination address: %s", host)
-	}
-	if security.IsProhibitedIP(ip) {
-		return fmt.Errorf("destination address is prohibited: %s", host)
+		return fmt.Errorf("%w: %w", ErrDestinationRejected, err)
 	}
 	return nil
 }
@@ -162,7 +199,11 @@ func (c *Client) Deliver(ctx context.Context, req Request) (resp Response, err e
 
 	httpResp, err := c.http.Do(httpReq)
 	if err != nil {
-		err = fmt.Errorf("deliver webhook: %w", err)
+		if errors.Is(err, ErrDestinationRejected) {
+			err = fmt.Errorf("%w: %w", ErrDestinationRejected, err)
+		} else {
+			err = fmt.Errorf("deliver webhook: %w", err)
+		}
 		return Response{Duration: time.Since(started)}, err
 	}
 	defer func() {

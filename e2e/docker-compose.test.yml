@@ -20,7 +20,7 @@ services:
     container_name: cove-receiver
     working_dir: /src
     volumes:
-      - ..:/src
+      - .:/src
     command: ["go", "run", "./mocks/receiver"]
     environment:
       - PORT=9090

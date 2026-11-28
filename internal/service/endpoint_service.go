@@ -18,11 +18,17 @@ import (
 type EndpointService struct {
 	repo     *repository.EndpointRepository
 	keyBytes []byte
+	policy   *security.DestinationPolicy
 }
 
 // NewEndpointService creates a new EndpointService. An optional encryption key
 // may be provided; when omitted a development default is used.
 func NewEndpointService(repo *repository.EndpointRepository, encryptionKeys ...string) *EndpointService {
+	return NewEndpointServiceWithPolicy(repo, nil, encryptionKeys...)
+}
+
+// NewEndpointServiceWithPolicy creates an EndpointService with an SSRF policy.
+func NewEndpointServiceWithPolicy(repo *repository.EndpointRepository, policy *security.DestinationPolicy, encryptionKeys ...string) *EndpointService {
 	key := ""
 	if len(encryptionKeys) > 0 {
 		key = encryptionKeys[0]
@@ -33,7 +39,20 @@ func NewEndpointService(repo *repository.EndpointRepository, encryptionKeys ...s
 	return &EndpointService{
 		repo:     repo,
 		keyBytes: security.DeriveKey(key),
+		policy:   policy,
 	}
+}
+
+// SetDestinationPolicy replaces the SSRF policy used for endpoint validation.
+func (s *EndpointService) SetDestinationPolicy(policy *security.DestinationPolicy) {
+	s.policy = policy
+}
+
+func (s *EndpointService) validateDestination(ctx context.Context, raw string) error {
+	if s.policy == nil {
+		return security.ValidateDestinationURL(ctx, raw)
+	}
+	return security.ValidateDestinationURLWithPolicy(ctx, raw, s.policy)
 }
 
 func (s *EndpointService) currentProjectID(ctx context.Context) (uuid.UUID, error) {
@@ -55,7 +74,7 @@ func (s *EndpointService) Create(ctx context.Context, req model.CreateEndpointRe
 		return nil, "", err
 	}
 
-	if validateErr := security.ValidateDestinationURL(ctx, req.URL); validateErr != nil {
+	if validateErr := s.validateDestination(ctx, req.URL); validateErr != nil {
 		return nil, "", errs.NewBadRequestError(validateErr.Error(), false, nil, nil, nil)
 	}
 
@@ -146,7 +165,7 @@ func (s *EndpointService) Update(ctx context.Context, id uuid.UUID, req model.Up
 
 	url := endpoint.URL
 	if req.URL != "" {
-		if validateErr := security.ValidateDestinationURL(ctx, req.URL); validateErr != nil {
+		if validateErr := s.validateDestination(ctx, req.URL); validateErr != nil {
 			return nil, errs.NewBadRequestError(validateErr.Error(), false, nil, nil, nil)
 		}
 		url = req.URL

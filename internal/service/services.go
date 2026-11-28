@@ -3,6 +3,7 @@ package service
 import (
 	"backend/internal/config"
 	"backend/internal/lib/job"
+	"backend/internal/lib/security"
 	"backend/internal/lib/webhook"
 	"backend/internal/repository"
 	"backend/internal/server"
@@ -22,13 +23,18 @@ type Services struct {
 }
 
 func NewServices(s *server.Server, repos *repository.Repositories) (*Services, error) {
-	endpointService := NewEndpointService(repos.Endpoint, s.Config.Auth.EncryptionKey)
+	policy, err := security.NewDestinationPolicy(s.Config.Delivery.AllowedPrivateCIDRs)
+	if err != nil {
+		return nil, err
+	}
+
+	endpointService := NewEndpointServiceWithPolicy(repos.Endpoint, policy, s.Config.Auth.EncryptionKey)
 	userService := NewUserService(repos.User)
 	projectService := NewProjectService(repos.Project)
 	apiKeyService := NewAPIKeyService(repos.APIKey, repos.Project)
 
 	deliveryConfig := config.NormalizeDeliveryConfig(s.Config.Delivery)
-	webhookClient := webhook.NewClient(deliveryConfig, nil)
+	webhookClient := webhook.NewClientWithPolicy(deliveryConfig, nil, policy)
 	metricsEnabled := s.Config != nil && s.Config.Observability != nil && s.Config.Observability.Metrics.Enabled
 	serviceName := "cove"
 	if s.Config != nil && s.Config.Observability != nil && s.Config.Observability.ServiceName != "" {

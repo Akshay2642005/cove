@@ -264,3 +264,142 @@ jobs:
           fi
 
           echo "All CI jobs passed."
+
+  # ---------------------------------------------------------------------------
+  # Failure injection (deterministic, PR)
+  # ---------------------------------------------------------------------------
+  failure:
+    name: Failure Injection
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cove
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cove"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      COVE_DATABASE__HOST: localhost
+      COVE_DATABASE__PORT: "5432"
+      COVE_DATABASE__USER: postgres
+      COVE_DATABASE__PASSWORD: postgres
+      COVE_DATABASE__NAME: cove
+      COVE_DATABASE__SSL_MODE: disable
+      COVE_REDIS__ADDRESS: localhost:6379
+      COVE_PRIMARY__ENV: test
+      COVE_AUTH__SECRET_KEY: test-secret
+      COVE_AUTH__ENCRYPTION_KEY: test-encryption-key-32-bytes-long!!
+      COVE_INTEGRATION__RESEND_API_KEY: test-key
+      COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS: 127.0.0.1/32
+      DOCKER_HOST: unix:///var/run/docker.sock
+      CGO_ENABLED: "1"
+      TESTCONTAINERS_RYUK_DISABLED: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Run deterministic failure tests
+        run: go test -tags=failure -count=1 -timeout 20m ./e2e/failure/...
+
+  # ---------------------------------------------------------------------------
+  # Nightly: worker termination, DNS change, and k6
+  # ---------------------------------------------------------------------------
+  nightly:
+    name: Nightly Reliability
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: cove
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d cove"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      COVE_DATABASE__HOST: localhost
+      COVE_DATABASE__PORT: "5432"
+      COVE_DATABASE__USER: postgres
+      COVE_DATABASE__PASSWORD: postgres
+      COVE_DATABASE__NAME: cove
+      COVE_DATABASE__SSL_MODE: disable
+      COVE_REDIS__ADDRESS: localhost:6379
+      COVE_PRIMARY__ENV: test
+      COVE_AUTH__SECRET_KEY: test-secret
+      COVE_AUTH__ENCRYPTION_KEY: test-encryption-key-32-bytes-long!!
+      COVE_INTEGRATION__RESEND_API_KEY: test-key
+      COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS: 127.0.0.1/32
+      DOCKER_HOST: unix:///var/run/docker.sock
+      CGO_ENABLED: "1"
+      TESTCONTAINERS_RYUK_DISABLED: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - name: Run nightly failure tests
+        run: go test -tags='failure nightly' -count=1 -timeout 30m ./e2e/failure/...
+
+      - name: Run k6 ingestion
+        run: docker run --rm -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/ingestion.js
+
+      - name: Upload k6 reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: k6-reports-${{ github.sha }}
+          path: e2e/load/reports
+          retention-days: 14

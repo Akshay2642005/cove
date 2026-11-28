@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -166,6 +167,7 @@ type DeliveryConfig struct {
 	MaxResponseBytes    int64         `koanf:"max_response_bytes"`
 	ProcessingLease     time.Duration `koanf:"processing_lease"`
 	UserAgent           string        `koanf:"user_agent"`
+	AllowedPrivateCIDRs []string      `koanf:"allowed_private_cidrs"`
 }
 
 // DefaultDeliveryConfig returns the documented delivery defaults.
@@ -292,6 +294,10 @@ func validateConfig(cfg *Config) error {
 		return err
 	}
 
+	if cfg.Primary.Env == "production" && len(cfg.Delivery.AllowedPrivateCIDRs) > 0 {
+		return errors.New("delivery.allowed_private_cidrs is not allowed in production")
+	}
+
 	return nil
 }
 
@@ -325,6 +331,14 @@ func validateDeliveryConfig(cfg DeliveryConfig) error {
 	}
 	if cfg.ProcessingLease <= cfg.Timeout {
 		return errors.New("delivery.processing_lease must be greater than delivery.timeout")
+	}
+	for _, cidr := range cfg.AllowedPrivateCIDRs {
+		if strings.TrimSpace(cidr) == "" {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(strings.TrimSpace(cidr)); err != nil {
+			return fmt.Errorf("delivery.allowed_private_cidrs contains invalid CIDR %q", cidr)
+		}
 	}
 	return nil
 }

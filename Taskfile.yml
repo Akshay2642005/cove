@@ -75,3 +75,43 @@ tasks:
       - go mod tidy
       - echo 'Verifying dependencies...'
       - go mod verify
+
+  test:failure:
+    desc: run deterministic failure injection tests
+    cmds:
+      - go test -tags=failure ./e2e/failure/... -count=1 -timeout 20m
+
+  test:failure:nightly:
+    desc: run all failure injection tests including worker termination and DNS change
+    cmds:
+      - go test -tags='failure nightly' ./e2e/failure/... -count=1 -timeout 30m
+
+  test:load:ingestion:
+    desc: run the k6 ingestion scenario
+    cmds:
+      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/ingestion.js
+
+  test:load:read:
+    desc: run the k6 read API scenario
+    cmds:
+      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/read.js
+
+  test:load:delivery:
+    desc: run the k6 delivery pipeline scenario
+    cmds:
+      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/delivery.js
+
+  test:load:recovery:
+    desc: run the k6 recovery scenario
+    cmds:
+      - bash e2e/load/recovery.sh
+
+  compose:test:up:
+    desc: start the test compose stack with a private receiver network
+    cmds:
+      - docker compose -f e2e/docker-compose.test.yml up -d
+
+  compose:test:down:
+    desc: stop the test compose stack
+    cmds:
+      - docker compose -f e2e/docker-compose.test.yml down -v

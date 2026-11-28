@@ -106,3 +106,25 @@ func TestValidateDestinationURLRejectsProhibitedLiteralIPs(t *testing.T) {
 		})
 	}
 }
+
+func TestDestinationPolicyAllowsLoopback(t *testing.T) {
+	policy, err := NewDestinationPolicy([]string{"127.0.0.1/32"})
+	require.NoError(t, err)
+	err = ValidateDestinationURLWithPolicy(context.Background(), "http://127.0.0.1/webhook", policy)
+	require.NoError(t, err)
+	assert.False(t, IsProhibitedIPWithPolicy(net.ParseIP("127.0.0.1"), policy))
+}
+
+func TestDestinationPolicyBlocksMetadataEvenWhenAllowlisted(t *testing.T) {
+	policy, err := NewDestinationPolicy([]string{"169.254.0.0/16"})
+	require.NoError(t, err)
+	err = ValidateDestinationURLWithPolicy(context.Background(), "http://169.254.169.254/latest/meta-data", policy)
+	require.Error(t, err)
+	assert.True(t, IsProhibitedIPWithPolicy(net.ParseIP("169.254.169.254"), policy))
+	assert.True(t, IsProhibitedIPWithPolicy(net.ParseIP("fd00:ec2::254"), policy))
+}
+
+func TestDestinationPolicyNilKeepsStrictBehaviour(t *testing.T) {
+	err := ValidateDestinationURLWithPolicy(context.Background(), "http://127.0.0.1/webhook", nil)
+	require.Error(t, err)
+}

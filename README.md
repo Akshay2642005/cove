@@ -326,6 +326,23 @@ timeouts, dead-lettering and backoff without a real consumer. Request
 simulations for every endpoint are in `e2e/requests/*.http` (VS Code REST
 Client / JetBrains HTTP Client). Jaeger UI is at http://localhost:16686.
 
+## Failure injection and load testing
+
+```bash
+task test:failure          # deterministic failure modes
+task test:failure:nightly # worker termination and DNS change
+task test:load:ingestion  # k6 ingestion scenario
+task test:load:read        # k6 read API scenario
+task test:load:delivery    # k6 delivery pipeline scenario
+
+# Run all available scenarios with one script:
+./e2e/run-load-tests.sh
+```
+
+Failure tests use real Postgres and Redis through testcontainers. k6 reports are
+written to `e2e/load/reports`. Set `COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS` only
+in development and test environments.
+
 ---
 
 ## Observability
