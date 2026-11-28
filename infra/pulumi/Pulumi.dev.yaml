@@ -17,6 +17,6 @@ config:
   cove-infra:authEncryptionKey:
     secure: AAABAIXPFATm9x3qfFvAOYf6Y9tHJUAxn4BbPPwKmEqlFEdiy84jXZKBi7SafLQ8N4e8dLeXw2xhcBjzoCOLo7gtrzgQLoIM34QAmjXVlnqFsD5QwQfdQj8BD9IcUR+M
   cove-infra:resendApiKey:
-    secure: AAABAHHwGMH47dnB2HcNtsiuWmXl985LGpZA8YJvyls=
+    secure: AAABABLWwNMBsKZ0Y48PxzAWYmpk4tgUXPPFDk74qeb5TsMfVWrXHmrtpTLlPsK375FYq4aX
   cove-infra:registryPassword:
     secure: AAABAMf93WNHbaiHCIXkHmXn6fdY7riAsw3dyLXBInMHwO+mJvpY/FpjXzE65/L+nSva9Fw+GDLRR0ZlPNm2565nJuHDjvpT

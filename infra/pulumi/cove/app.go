@@ -12,7 +12,7 @@ func NewApp(ctx *pulumi.Context, name string, args *AppArgs, opts ...pulumi.Reso
 	if args == nil {
 		return nil, fmt.Errorf("app args are required")
 	}
-	if args.ResourceGroupName == "" {
+	if args.ResourceGroupName == nil {
 		return nil, fmt.Errorf("resource group name is required")
 	}
 
@@ -53,7 +53,7 @@ func NewApp(ctx *pulumi.Context, name string, args *AppArgs, opts ...pulumi.Reso
 
 	managedEnvironment, err := app.NewManagedEnvironment(ctx, name+"-env", &app.ManagedEnvironmentArgs{
 		Location:             pulumi.String(location),
-		ResourceGroupName:    pulumi.String(args.ResourceGroupName),
+		ResourceGroupName:    args.ResourceGroupName,
 		AppLogsConfiguration: appLogs,
 		Tags:                 tags,
 	}, opts...)
@@ -82,6 +82,22 @@ func NewApp(ctx *pulumi.Context, name string, args *AppArgs, opts ...pulumi.Reso
 	envVars := app.EnvironmentVarArray{
 		app.EnvironmentVarArgs{Name: pulumi.String("COVE_PRIMARY__ENV"), Value: pulumi.StringPtr("staging")},
 		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__PORT"), Value: pulumi.StringPtr("8080")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__READ_TIMEOUT"), Value: pulumi.StringPtr("30")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__WRITE_TIMEOUT"), Value: pulumi.StringPtr("30")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__IDLE_TIMEOUT"), Value: pulumi.StringPtr("60")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__CORS_ALLOWED_ORIGINS"), Value: pulumi.StringPtr("*")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__SHUTDOWN_TIMEOUT"), Value: pulumi.StringPtr("30")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__DRAIN_TIMEOUT"), Value: pulumi.StringPtr("15")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__COMPRESSION"), Value: pulumi.StringPtr("true")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__REQUEST_TIMEOUT"), Value: pulumi.StringPtr("10")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__SECURITY_HSTS"), Value: pulumi.StringPtr("0")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_SERVER__REQUEST_BODY_LOG"), Value: pulumi.StringPtr("false")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__MAX_OPEN_CONNS"), Value: pulumi.StringPtr("25")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__MAX_IDLE_CONNS"), Value: pulumi.StringPtr("25")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__CONN_MAX_LIFETIME"), Value: pulumi.StringPtr("300")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__CONN_MAX_IDLE_TIME"), Value: pulumi.StringPtr("300")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__CONNECT_RETRIES"), Value: pulumi.StringPtr("3")},
+		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__CONNECT_RETRY_DELAY"), Value: pulumi.StringPtr("2")},
 		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__HOST"), Value: args.DatabaseHost},
 		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__PORT"), Value: pulumi.StringPtr(strconv.Itoa(databasePort))},
 		app.EnvironmentVarArgs{Name: pulumi.String("COVE_DATABASE__USER"), Value: pulumi.StringPtr(args.DatabaseUser)},
@@ -143,7 +159,7 @@ func NewApp(ctx *pulumi.Context, name string, args *AppArgs, opts ...pulumi.Reso
 
 	containerApp, err := app.NewContainerApp(ctx, name, &app.ContainerAppArgs{
 		Location:          pulumi.String(location),
-		ResourceGroupName: pulumi.String(args.ResourceGroupName),
+		ResourceGroupName: args.ResourceGroupName,
 		EnvironmentId:     managedEnvironment.ID().ToStringPtrOutput(),
 		Template:          template,
 		Configuration:     configuration,
