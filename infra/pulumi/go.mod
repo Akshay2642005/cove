@@ -76,6 +76,7 @@ require (
 	github.com/pulumi/pulumi-azure-native-sdk/dbforpostgresql/v3 v3.32.0 // indirect
 	github.com/pulumi/pulumi-azure-native-sdk/operationalinsights/v3 v3.32.0 // indirect
 	github.com/pulumi/pulumi-azure-native-sdk/redis/v3 v3.32.0 // indirect
+	github.com/pulumi/pulumi-azure-native-sdk/redisenterprise/v3 v3.32.0 // indirect
 	github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.0 // indirect
 	github.com/pulumi/pulumi-azure-native-sdk/v3 v3.32.0 // indirect
 	github.com/pulumi/pulumi-cloud-sdk/go v1.20260918.0 // indirect

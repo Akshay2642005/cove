@@ -13,7 +13,7 @@ config:
   cove-infra:databaseAdminPassword:
     secure: AAABAFbxkHiOpdEAWzSFNq5758PSKJUrRA2rXe1osmWvuJiA1aYMHy4/2pHmR0ClOMu7lsZI37ETmCPL+s1E+J2NFazygdY3uP/6vQ==
   cove-infra:authSecretKey:
-    secure: AAABAEDtRBeKWe4pWEVCevdF100cXCTAov8BCfFH0Imz3HgEzQ/IJ1oOG5br4CWACbQraotuEhixN+JmrZ4iBdxEKmlIqSvFWh3JMJHyFacgDkIIuTb+pNwHl3t0FXyw
+    secure: AAABAJyUEimJkq31tpZQ/BixXuBRpIU0Ou6Ft3RMQ4a/Megyn9Fjc5yaTsT6fjqcKit2aqvybCfjfH7VSLo/lR359BhMthnwaLFY4H7ecjYXXQ==
   cove-infra:authEncryptionKey:
     secure: AAABAIXPFATm9x3qfFvAOYf6Y9tHJUAxn4BbPPwKmEqlFEdiy84jXZKBi7SafLQ8N4e8dLeXw2xhcBjzoCOLo7gtrzgQLoIM34QAmjXVlnqFsD5QwQfdQj8BD9IcUR+M
   cove-infra:resendApiKey:

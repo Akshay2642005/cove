@@ -39,3 +39,13 @@ site/out/
 
 # Pulumi local state and history
 .pulumi/
+
+# Terraform local state, providers, and secret variable files
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
+infra/terraform/*.tfvars.json
+infra/terraform/crash.log
+infra/terraform/crash.*.log
+!infra/terraform/*.tfvars.example

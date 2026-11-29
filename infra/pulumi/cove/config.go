@@ -69,7 +69,7 @@ type AppArgs struct {
 	Memory            string
 	MinReplicas       int
 	MaxReplicas       int
-	ResourceGroupName string
+	ResourceGroupName pulumi.StringInput
 
 	DatabaseHost     pulumi.StringInput
 	DatabasePort     int

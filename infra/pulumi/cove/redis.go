@@ -1,34 +1,54 @@
 package cove
 
 import (
-	"github.com/pulumi/pulumi-azure-native-sdk/redis/v3"
+	"strconv"
+
+	"github.com/pulumi/pulumi-azure-native-sdk/redisenterprise/v3"
 	"github.com/pulumi/pulumi-azure-native-sdk/resources/v3"
 	"github.com/pulumi/pulumi/sdk/v3/go/pulumi"
 )
 
-func newRedis(ctx *pulumi.Context, name string, resourceGroup *resources.ResourceGroup, location string, capacity int, tags map[string]string) (*redis.Redis, pulumi.Output, error) {
-	if capacity < 0 {
-		capacity = 0
-	}
-
-	cache, err := redis.NewRedis(ctx, name, &redis.RedisArgs{
-		Location:          pulumi.String(location),
-		ResourceGroupName: resourceGroup.Name,
-		Sku: &redis.SkuArgs{
-			Name:     pulumi.String("Basic"),
-			Family:   pulumi.String("C"),
-			Capacity: pulumi.Int(capacity),
+func newRedis(ctx *pulumi.Context, name string, resourceGroup *resources.ResourceGroup, location string, tags map[string]string) (*redisenterprise.RedisEnterprise, pulumi.StringOutput, error) {
+	cluster, err := redisenterprise.NewRedisEnterprise(ctx, name, &redisenterprise.RedisEnterpriseArgs{
+		Location:            pulumi.String(location),
+		ResourceGroupName:   resourceGroup.Name,
+		Sku: &redisenterprise.SkuArgs{
+			Name: pulumi.String("Balanced_B0"),
 		},
 		MinimumTlsVersion:   pulumi.String("1.2"),
-		EnableNonSslPort:    pulumi.Bool(false),
 		PublicNetworkAccess: pulumi.String("Enabled"),
-		RedisVersion:        pulumi.String("6.0"),
 		Tags:                toStringMap(tags),
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, pulumi.StringOutput{}, err
 	}
 
-	password := pulumi.ToSecret(cache.AccessKeys.PrimaryKey())
-	return cache, password, nil
+	database, err := redisenterprise.NewDatabase(ctx, name+"-default", &redisenterprise.DatabaseArgs{
+		ClusterName:             cluster.Name,
+		ResourceGroupName:       resourceGroup.Name,
+		DatabaseName:            pulumi.StringPtr("default"),
+		ClientProtocol:          pulumi.StringPtr("Encrypted"),
+		AccessKeysAuthentication: pulumi.StringPtr("Enabled"),
+		Port:                    pulumi.IntPtr(10000),
+	})
+	if err != nil {
+		return nil, pulumi.StringOutput{}, err
+	}
+
+	keys := redisenterprise.ListDatabaseKeysOutput(ctx, redisenterprise.ListDatabaseKeysOutputArgs{
+		ClusterName:       cluster.Name,
+		DatabaseName:      database.Name,
+		ResourceGroupName: resourceGroup.Name,
+	})
+
+	port := database.Port.ApplyT(func(value *int) string {
+		if value == nil {
+			return "10000"
+		}
+		return strconv.Itoa(*value)
+	}).(pulumi.StringOutput)
+
+	_ = port
+	password := pulumi.ToSecret(keys.PrimaryKey()).(pulumi.StringOutput)
+	return cluster, password, nil
 }

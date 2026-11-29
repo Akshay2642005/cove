@@ -1,0 +1,39 @@
+location            = "centralindia"
+resource_group_name = "cove-dev-rg"
+name_prefix         = "cove-dev"
+cove_environment    = "staging"
+
+image        = "ghcr.io/akshay2642005/cove:latest"
+cpu          = 0.25
+memory       = "0.5Gi"
+min_replicas = 0
+max_replicas = 1
+
+database_host     = "ep-calm-cake-biuqos37-pooler.c-5.ap-southeast-1.aws.neon.tech"
+database_port     = 5432
+database_user     = "neondb_owner"
+database_name     = "neondb"
+database_password = "replace-with-neon-password"
+database_sslmode  = "require"
+
+auth_secret_key     = "replace-with-clerk-secret-key"
+auth_encryption_key = "replace-with-32-byte-hex-key"
+resend_api_key      = "re_replace_me"
+ghcr_username       = "your-github-username"
+ghcr_password       = "ghp_replace_me"
+
+redis_sku_name = "Balanced_B0"
+
+allowed_private_cidrs = ""
+
+budget_enabled             = true
+budget_amount              = 1
+budget_start_date          = "2026-11-01T00:00:00Z"
+budget_end_date            = "2027-11-01T00:00:00Z"
+budget_notification_emails = []
+
+tags = {
+  project     = "cove"
+  environment = "staging"
+  managed_by  = "terraform"
+}

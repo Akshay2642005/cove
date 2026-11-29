@@ -180,6 +180,8 @@ github.com/pulumi/pulumi-azure-native-sdk/operationalinsights/v3 v3.32.0 h1:FGDj
 github.com/pulumi/pulumi-azure-native-sdk/operationalinsights/v3 v3.32.0/go.mod h1:sYreAlGyzqTF8dnC/lDQQwT/3jgsRnsmmMIhneC+Et4=
 github.com/pulumi/pulumi-azure-native-sdk/redis/v3 v3.32.0 h1:Foboet9TAC2TbO+R3c7Xiisgn8UTEJCRx3i3yJA3zw0=
 github.com/pulumi/pulumi-azure-native-sdk/redis/v3 v3.32.0/go.mod h1:3rdomrg6TXMDYd1jbI5K/0ONR6t7TtZiCZzkTYKp+wo=
+github.com/pulumi/pulumi-azure-native-sdk/redisenterprise/v3 v3.32.0 h1:orgG5mhXn6P7vWEOi2LZpqHmnc9q2nvJHOxqPEcBFBg=
+github.com/pulumi/pulumi-azure-native-sdk/redisenterprise/v3 v3.32.0/go.mod h1:wToj4D3UvPo/CUs+nMNLGZpzEqOQ5x++Gtdcka4C9vs=
 github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.0 h1:ZzT0Eei1bgYMyzYVNxCHkkMnzcsqDCdP/l/AKVFtsdw=
 github.com/pulumi/pulumi-azure-native-sdk/resources/v3 v3.32.0/go.mod h1:SJODQBbWrOpxWVzBNizq69KuEcmSrEfjFZ5+fBzcFrE=
 github.com/pulumi/pulumi-azure-native-sdk/v3 v3.32.0 h1:n4u/Pn01Xv6SbqeIZIySSFUEPYUNd0IoeIPMnPy4sto=

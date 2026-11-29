@@ -51,21 +51,22 @@ func NewPlatform(ctx *pulumi.Context, name string, args *PlatformArgs, opts ...p
 	resourceGroupName := fmt.Sprintf("cove-%s-rg", stackName)
 
 	resourceGroup, err := resources.NewResourceGroup(ctx, resourceGroupName, &resources.ResourceGroupArgs{
-		Location: pulumi.String(location),
-		Tags:     tags,
+		Location:            pulumi.String(location),
+		ResourceGroupName:   pulumi.String(resourceGroupName),
+		Tags:                tags,
 	}, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("create resource group: %w", err)
 	}
 
 	postgresName := fmt.Sprintf("cove-postgres-%s", stackName)
-	postgresServer, err := newPostgres(ctx, postgresName, resourceGroupName, location, database, args.Tags)
+	postgresServer, err := newPostgres(ctx, postgresName, resourceGroup, location, database, args.Tags)
 	if err != nil {
 		return nil, fmt.Errorf("create postgres: %w", err)
 	}
 
 	redisName := fmt.Sprintf("cove-redis-%s", stackName)
-	redisCache, redisPassword, err := newRedis(ctx, redisName, resourceGroup, location, args.Redis.Capacity, args.Tags)
+	redisCache, redisPassword, err := newRedis(ctx, redisName, resourceGroup, location, args.Tags)
 	if err != nil {
 		return nil, fmt.Errorf("create redis: %w", err)
 	}
@@ -81,6 +82,9 @@ func NewPlatform(ctx *pulumi.Context, name string, args *PlatformArgs, opts ...p
 	}
 
 	appName := fmt.Sprintf("cove-%s", stackName)
+	appOpts := append([]pulumi.ResourceOption{}, opts...)
+	appOpts = append(appOpts, pulumi.DependsOn([]pulumi.Resource{resourceGroup}))
+
 	appOutputs, err := NewApp(ctx, appName, &AppArgs{
 		Location:          location,
 		Image:             args.Image,
@@ -88,19 +92,19 @@ func NewPlatform(ctx *pulumi.Context, name string, args *PlatformArgs, opts ...p
 		Memory:            memory,
 		MinReplicas:       minReplicas,
 		MaxReplicas:       maxReplicas,
-		ResourceGroupName: resourceGroupName,
+		ResourceGroupName: resourceGroup.Name,
 		DatabaseHost:      postgresServer.FullyQualifiedDomainName,
 		DatabasePort:      5432,
 		DatabaseUser:      database.AdminLogin,
 		DatabasePassword:  args.Database.AdminPassword,
 		DatabaseName:      database.Name,
-		RedisAddress:      pulumi.Sprintf("%s:6380", redisCache.HostName),
+		RedisAddress:      pulumi.Sprintf("%s:10000", redisCache.HostName),
 		RedisPassword:     asStringInput(redisPassword),
 		Secrets:           args.Secrets,
 		Registry:          args.Registry,
 		Tags:              args.Tags,
 		LogAnalytics:      logAnalytics,
-	}, opts...)
+	}, appOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("create container app: %w", err)
 	}
@@ -154,7 +158,7 @@ func NewPlatform(ctx *pulumi.Context, name string, args *PlatformArgs, opts ...p
 	return &PlatformOutputs{
 		AppURL:            appOutputs.AppURL,
 		FQDN:              appOutputs.FQDN,
-		ResourceGroupName: pulumi.String(resourceGroupName).ToStringOutput(),
+		ResourceGroupName: resourceGroup.Name.ToStringOutput(),
 		AppName:           appOutputs.AppName,
 		PostgresHost:      postgresServer.FullyQualifiedDomainName,
 		RedisHost:         redisCache.HostName,
