@@ -51,9 +51,9 @@ func NewPlatform(ctx *pulumi.Context, name string, args *PlatformArgs, opts ...p
 	resourceGroupName := fmt.Sprintf("cove-%s-rg", stackName)
 
 	resourceGroup, err := resources.NewResourceGroup(ctx, resourceGroupName, &resources.ResourceGroupArgs{
-		Location:            pulumi.String(location),
-		ResourceGroupName:   pulumi.String(resourceGroupName),
-		Tags:                tags,
+		Location:          pulumi.String(location),
+		ResourceGroupName: pulumi.String(resourceGroupName),
+		Tags:              tags,
 	}, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("create resource group: %w", err)

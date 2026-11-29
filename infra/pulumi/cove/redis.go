@@ -10,8 +10,8 @@ import (
 
 func newRedis(ctx *pulumi.Context, name string, resourceGroup *resources.ResourceGroup, location string, tags map[string]string) (*redisenterprise.RedisEnterprise, pulumi.StringOutput, error) {
 	cluster, err := redisenterprise.NewRedisEnterprise(ctx, name, &redisenterprise.RedisEnterpriseArgs{
-		Location:            pulumi.String(location),
-		ResourceGroupName:   resourceGroup.Name,
+		Location:          pulumi.String(location),
+		ResourceGroupName: resourceGroup.Name,
 		Sku: &redisenterprise.SkuArgs{
 			Name: pulumi.String("Balanced_B0"),
 		},
@@ -24,12 +24,12 @@ func newRedis(ctx *pulumi.Context, name string, resourceGroup *resources.Resourc
 	}
 
 	database, err := redisenterprise.NewDatabase(ctx, name+"-default", &redisenterprise.DatabaseArgs{
-		ClusterName:             cluster.Name,
-		ResourceGroupName:       resourceGroup.Name,
-		DatabaseName:            pulumi.StringPtr("default"),
-		ClientProtocol:          pulumi.StringPtr("Encrypted"),
+		ClusterName:              cluster.Name,
+		ResourceGroupName:        resourceGroup.Name,
+		DatabaseName:             pulumi.StringPtr("default"),
+		ClientProtocol:           pulumi.StringPtr("Encrypted"),
 		AccessKeysAuthentication: pulumi.StringPtr("Enabled"),
-		Port:                    pulumi.IntPtr(10000),
+		Port:                     pulumi.IntPtr(10000),
 	})
 	if err != nil {
 		return nil, pulumi.StringOutput{}, err
