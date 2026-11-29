@@ -43,20 +43,23 @@ func (l *zerologLogger) Fatal(args ...interface{}) { l.log.Fatal().Msg(fmt.Sprin
 func NewJobService(logger *zerolog.Logger, cfg *config.Config) *JobService {
 	redisCfg := cfg.Redis
 
-	client := asynq.NewClient(asynq.RedisClientOpt{
+	// Asynq opens its own Redis connections, so it needs the same TLS/SNI
+	// settings the cache client uses. Azure Managed Redis rejects plaintext
+	// connections and handshakes without the SNI server name.
+	redisOpt := asynq.RedisClientOpt{
 		Addr:     redisCfg.Address,
 		Username: redisCfg.Username,
 		Password: redisCfg.Password,
 		DB:       redisCfg.DB,
-	})
+	}
+	if redisCfg.TLSEnabled {
+		redisOpt.TLSConfig = redisCfg.TLSConfig()
+	}
+
+	client := asynq.NewClient(redisOpt)
 
 	server := asynq.NewServer(
-		asynq.RedisClientOpt{
-			Addr:     redisCfg.Address,
-			Username: redisCfg.Username,
-			Password: redisCfg.Password,
-			DB:       redisCfg.DB,
-		},
+		redisOpt,
 		asynq.Config{
 			Concurrency: 10,
 			Queues: map[string]int{

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -95,6 +96,23 @@ type RedisConfig struct {
 	MaxRetryBackoff time.Duration `koanf:"max_retry_backoff"`
 	KeyPrefix       string        `koanf:"key_prefix"`
 	DefaultTTL      time.Duration `koanf:"default_ttl"`
+}
+
+// TLSConfig builds a TLS configuration for Redis with the SNI server name set
+// from the configured address. Azure Managed Redis rejects handshakes that omit
+// ServerName even when certificate verification is otherwise enabled.
+func (c RedisConfig) TLSConfig() *tls.Config {
+	serverName := c.Address
+	if idx := strings.IndexByte(serverName, ','); idx >= 0 {
+		serverName = serverName[:idx]
+	}
+	if host, _, err := net.SplitHostPort(serverName); err == nil {
+		serverName = host
+	}
+	return &tls.Config{
+		ServerName:         serverName,
+		InsecureSkipVerify: c.TLSSkipVerify,
+	}
 }
 
 func DefaultRedisConfig() RedisConfig {
