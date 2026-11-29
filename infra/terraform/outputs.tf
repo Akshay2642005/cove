@@ -24,8 +24,8 @@ output "postgres_host" {
 }
 
 output "redis_host" {
-  description = "Azure Managed Redis hostname."
-  value       = azurerm_managed_redis.cove.hostname
+  description = "External Redis hostname."
+  value       = var.redis_host
 }
 
 output "workspace_id" {

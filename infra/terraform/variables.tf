@@ -93,10 +93,45 @@ variable "database_sslmode" {
   default     = "require"
 }
 
-variable "redis_sku_name" {
-  description = "Azure Managed Redis SKU."
+variable "redis_host" {
+  description = "External Redis hostname. Azure Managed Redis is not used."
   type        = string
-  default     = "Balanced_B0"
+}
+
+variable "redis_port" {
+  description = "External Redis port."
+  type        = number
+  default     = 6379
+}
+
+variable "redis_username" {
+  description = "External Redis ACL username, if the provider requires one."
+  type        = string
+  default     = "default"
+}
+
+variable "redis_password" {
+  description = "External Redis password."
+  type        = string
+  sensitive   = true
+}
+
+variable "redis_tls_enabled" {
+  description = "Use TLS for the external Redis connection."
+  type        = bool
+  default     = true
+}
+
+variable "redis_tls_skip_verify" {
+  description = "Skip Redis TLS certificate verification. Only for providers with self-signed certificates."
+  type        = bool
+  default     = false
+}
+
+variable "redis_db" {
+  description = "External Redis logical database index."
+  type        = number
+  default     = 0
 }
 
 variable "auth_secret_key" {

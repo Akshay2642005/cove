@@ -20,7 +20,7 @@ resource "azurerm_container_app" "cove" {
 
   secret {
     name  = "redis-password"
-    value = azurerm_managed_redis.cove.default_database[0].primary_access_key
+    value = var.redis_password
   }
 
   secret {
@@ -186,17 +186,27 @@ resource "azurerm_container_app" "cove" {
 
       env {
         name  = "COVE_REDIS__ADDRESS"
-        value = "${azurerm_managed_redis.cove.hostname}:${azurerm_managed_redis.cove.default_database[0].port}"
+        value = "${var.redis_host}:${var.redis_port}"
+      }
+
+      env {
+        name  = "COVE_REDIS__DB"
+        value = tostring(var.redis_db)
+      }
+
+      env {
+        name  = "COVE_REDIS__USERNAME"
+        value = var.redis_username
       }
 
       env {
         name  = "COVE_REDIS__TLS_ENABLED"
-        value = "true"
+        value = tostring(var.redis_tls_enabled)
       }
 
       env {
         name  = "COVE_REDIS__TLS_SKIP_VERIFY"
-        value = "false"
+        value = tostring(var.redis_tls_skip_verify)
       }
 
       env {
