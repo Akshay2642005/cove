@@ -23,7 +23,8 @@
 Cove is a production-grade webhook delivery platform: a signed ingestion API,
 a transactional outbox, an asynchronous delivery engine with exponential
 backoff, SSRF-protected HTTP dispatch, and an OpenTelemetry-instrumented
-pipeline. It ships as a single Go binary backed by Postgres and Redis.
+pipeline. It ships as a single Go binary backed by Postgres and Redis, plus a
+marketing site and an admin dashboard in the same Bun workspace.
 
 ---
 
@@ -128,17 +129,19 @@ The HTTP layer never leaks past the handler. Everything below speaks plain
 
 ## Quick start
 
-**Prerequisites:** Go 1.27+, Docker, and [Task](https://taskfile.dev).
+**Prerequisites:** Go 1.27+, Docker, [Task](https://taskfile.dev), and
+[Bun](https://bun.sh) 1.4+ (for the site and dashboard).
 
 ```bash
 git clone https://github.com/Akshay2642005/cove.git
 cd cove
-go mod download
-cp .env.example .env
+bun install                              # workspace dependencies
+cd apps/backend && go mod download && cd ../..
+cp apps/backend/.env.example apps/backend/.env
 ```
 
-Open `.env` and set `COVE_AUTH.SECRET_KEY` to a real Clerk secret key
-(test-mode is fine locally). Then:
+Open `apps/backend/.env` and set `COVE_AUTH.SECRET_KEY` to a real Clerk secret
+key (test-mode is fine locally). Then:
 
 ```bash
 task compose:up      # Postgres 16 + Redis 8 in Docker
@@ -152,12 +155,25 @@ Verify:
 curl -s http://localhost:8080/healthz   # 200 OK
 ```
 
+Web apps:
+
+```bash
+bun run dev          # site :3000 and dashboard :3001 via Turbo
+bun run build        # build both Next.js apps
+```
+
+The dashboard needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and
+`CLERK_SECRET_KEY` in `apps/dashboard/.env.local`; see
+`apps/dashboard/.env.example`.
+
 Daily commands:
 
 ```bash
 task test                          # full suite (needs Docker)
 task migrations:new name=add_x     # scaffold a migration
 task tidy                          # format, tidy modules, verify deps
+bun run typecheck                  # all workspaces
+bun run lint                       # all workspaces
 task compose:down                  # stop infra, keep data
 task compose:down-v                # stop infra and wipe data
 ```
@@ -170,7 +186,7 @@ All settings come from the environment. Variables start with `COVE_` and use
 dots to mirror the config structs (`COVE_SERVER.PORT` → `Config.Server.Port`).
 The app validates everything at startup and refuses to boot on misconfiguration.
 
-See [`.env.example`](.env.example) for the full list. Key areas:
+See [`apps/backend/.env.example`](apps/backend/.env.example) for the full list. Key areas:
 
 | Area | Highlights |
 |---|---|
@@ -252,22 +268,21 @@ Delivery states: `pending → processing → delivered | retry_scheduled | faile
 
 ```
 cove/
-├── cmd/                 # entry point (main.go)
-├── internal/
-│   ├── handler/         # thin HTTP adapters
-│   ├── service/         # business logic
-│   ├── repository/      # SQL
-│   ├── model/           # domain + request/response shapes
-│   ├── router/          # route registration + middleware chain
-│   ├── middleware/      # auth, rate limit, tracing, caching
-│   ├── cache/           # typed Redis helpers
-│   ├── lib/             # breaker, email, jobs, security
-│   ├── config/          # typed config via koanf
-│   ├── database/        # pool + migrations
-│   └── testing/         # testcontainers helpers
-├── site/                # marketing site (Next.js static export)
-├── templates/emails/    # HTML email templates
-└── docs/                # product spec + phase specs
+├── apps/
+│   ├── backend/         # Go API (module `backend`)
+│   │   ├── cmd/cove/    # entry point
+│   │   ├── internal/    # handler, service, repository, model, router, ...
+│   │   ├── e2e/         # smoke, failure, load, request collections
+│   │   ├── mocks/       # local webhook receiver
+│   │   └── templates/   # HTML email templates
+│   ├── site/            # marketing site (Next.js static export)
+│   └── dashboard/       # admin dashboard (Next.js + Clerk)
+├── packages/
+│   ├── ui/              # @cove/ui shared primitives
+│   └── api-client/      # @cove/api-client typed client
+├── docs/                # product spec + phase specs
+├── compose.yaml         # local infrastructure + API
+└── package.json         # Bun workspaces + Turbo
 ```
 
 ### Adding a resource
@@ -280,7 +295,7 @@ as the reference implementation.
 ### Code style
 
 - `gofmt` + `golangci-lint` (see `.golangci.yml`).
-- Errors are RFC 7807 Problem Details (`internal/errs`).
+- Errors are RFC 7807 Problem Details (`apps/backend/internal/errs`).
 - No global state; dependencies are injected via constructors in `main.go`.
 - `context.Context` flows through every layer; `echo.Context` stops at the handler.
 
@@ -301,29 +316,29 @@ dependence on `.env` or shared state.
 
 ## Local end-to-end testing
 
-A small mock webhook receiver and smoke harness live under `mocks/` and `e2e/`
-(not required by `go test`):
+A small mock webhook receiver and smoke harness live under
+`apps/backend/mocks/` and `apps/backend/e2e/` (not required by `go test`):
 
 ```bash
 # 1. Start Cove + infra (+ Jaeger + receiver) in one command
-docker compose -f compose.yaml -f e2e/docker-compose.test.yml up -d --build
+docker compose -f compose.yaml -f apps/backend/e2e/docker-compose.test.yml up -d --build
 
 # 2. Run the mock receiver directly (alternative to the compose service)
-go run ./mocks/receiver          # listens on :9090, PORT to override
+(cd apps/backend && go run ./mocks/receiver)   # listens on :9090, PORT to override
 #    NOTE: Cove rejects localhost/private IPs as endpoint URLs (SSRF protection),
 #    so expose the receiver via a public URL for delivery testing, e.g.
 #    cloudflared tunnel --url http://localhost:9090  -> https://<random>.trycloudflare.com
 
 # 3. Exercise the full delivery flow. Token is minted automatically when
 #    COVE_AUTH__SECRET_KEY is a real Clerk key (sk_test_... / sk_live_...).
-./e2e/smoke.sh
+./apps/backend/e2e/smoke.sh
 #    Or mint one explicitly:
-#    CLERK_TOKEN=$(./e2e/get-clerk-token.sh) ./e2e/smoke.sh
+#    CLERK_TOKEN=$(./apps/backend/e2e/get-clerk-token.sh) ./apps/backend/e2e/smoke.sh
 ```
 
 The receiver accepts `?status=500&delay=2s` on its URL so you can drive retries,
 timeouts, dead-lettering and backoff without a real consumer. Request
-simulations for every endpoint are in `e2e/requests/*.http` (VS Code REST
+simulations for every endpoint are in `apps/backend/e2e/requests/*.http` (VS Code REST
 Client / JetBrains HTTP Client). Jaeger UI is at http://localhost:16686.
 
 ## Failure injection and load testing
@@ -336,11 +351,11 @@ task test:load:read        # k6 read API scenario
 task test:load:delivery    # k6 delivery pipeline scenario
 
 # Run all available scenarios with one script:
-./e2e/run-load-tests.sh
+./apps/backend/e2e/run-load-tests.sh
 ```
 
 Failure tests use real Postgres and Redis through testcontainers. k6 reports are
-written to `e2e/load/reports`. Set `COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS` only
+written to `apps/backend/e2e/load/reports`. Set `COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS` only
 in development and test environments.
 
 ---

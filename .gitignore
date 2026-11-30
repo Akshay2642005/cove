@@ -32,10 +32,16 @@ e2e/.env
 e2e/*.log
 mocks/receiver/receiver
 
-# site build artifacts
-site/node_modules/
-site/.next/
-site/out/
+# Node workspace dependencies and build artifacts
+node_modules/
+.turbo/
+apps/site/.next/
+apps/site/out/
+apps/site/tsconfig.tsbuildinfo
+apps/dashboard/.next/
+apps/dashboard/out/
+apps/dashboard/tsconfig.tsbuildinfo
+apps/backend/tmp/
 
 # Pulumi local state and history
 .pulumi/

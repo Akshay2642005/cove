@@ -12,12 +12,12 @@ name: cove
 services:
   server:
     build:
-      context: .
+      context: ./apps/backend
       target: final
     ports:
       - "8080:8080"
     env_file:
-      - .env
+      - ./apps/backend/.env
     environment:
       COVE_DATABASE__HOST: postgres
       COVE_DATABASE__USER: postgres

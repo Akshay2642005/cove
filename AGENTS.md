@@ -10,6 +10,29 @@ Do not replace established repository conventions with a new architecture, perso
 
 ---
 
+# 0. Repository Layout
+
+Cove is a monorepo with Bun workspaces and Turbo.
+
+```
+apps/backend/     Go API (module name stays `backend`); owns e2e/, mocks/, templates/
+apps/site/        Marketing site (Next.js static export)
+apps/dashboard/   Admin dashboard (Next.js + Clerk)
+packages/ui/      Shared shadcn primitives and cn helper (@cove/ui)
+packages/api-client/  Typed Cove API client (@cove/api-client)
+docs/             Product and phase specifications
+compose.yaml      Local infrastructure and API container
+```
+
+Run Go commands from `apps/backend` (or through the root `Taskfile.yml`, which
+delegates with `dir: apps/backend`). Run web commands from the repository root
+with Bun and Turbo. `go.mod` lives in `apps/backend/go.mod`; its module name is
+`backend`, so internal imports stay `backend/internal/...`.
+
+Do not add a second Go module or move `docs/` into a workspace.
+
+---
+
 # 1. Primary Objective
 
 Implement Cove incrementally using the existing Go backend template.
