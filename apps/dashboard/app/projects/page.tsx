@@ -1,6 +1,6 @@
 "use client"
 
-import { ApiError } from "@cove/api-client"
+import { ApiError, type DataList, type Project } from "@cove/api-client"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, FolderKanban, Plus } from "lucide-react"
 import Link from "next/link"
@@ -22,7 +22,13 @@ export default function ProjectsPage() {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
 
-  const projects = useQuery({ queryKey: ["projects"], queryFn: () => client.projects.list() })
+  const projects = useQuery<DataList<Project>>({
+    queryKey: ["projects"],
+    queryFn: async () => {
+      const result = await client.projects.list()
+      return result ?? { data: [] }
+    },
+  })
 
   const create = useMutation({
     mutationFn: () => client.projects.create({ name: name.trim() }),
@@ -71,7 +77,7 @@ export default function ProjectsPage() {
 
       {projects.data && projects.data.data.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          {projects.data.data.map((project) => (
+          {projects.data.data.map((project: Project) => (
             <Link
               key={project.id}
               href={`/projects/${project.id}/endpoints`}

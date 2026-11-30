@@ -15,9 +15,10 @@ export function ApiProvider({ children }: { children: ReactNode }) {
   const { getToken } = useAuth()
   const value = useMemo<ApiContextValue>(() => {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080"
+    const wrappedGetToken = async () => getToken()
     return {
       baseUrl,
-      client: createClient({ baseUrl, getToken: () => getToken() }),
+      client: createClient({ baseUrl, getToken: wrappedGetToken }),
     }
   }, [getToken])
 

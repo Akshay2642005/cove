@@ -63,10 +63,16 @@ export function createClient({ baseUrl, getToken }: ClientOptions) {
     if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`)
     if (projectId) headers.set("X-Cove-Project", projectId)
 
-    const response = await fetch(`${root}${path}`, { ...init, headers })
-    if (response.status === 204) return undefined as T
+    const response = await fetch(`${root}${path}`, { ...init, headers, cache: "no-store" })
+    if (response.status === 204) {
+      return undefined as T
+    }
 
     const body = await response.text()
+
+    if (!body) {
+      throw new ApiError(response.status, { title: "Empty response", status: response.status })
+    }
     let parsed: unknown
     if (body) {
       try {
@@ -79,6 +85,9 @@ export function createClient({ baseUrl, getToken }: ClientOptions) {
     if (!response.ok) {
       const problem = (parsed ?? {}) as ProblemDetails
       throw new ApiError(response.status, problem)
+    }
+    if (parsed === undefined) {
+      throw new ApiError(response.status, { title: "Empty or invalid response", status: response.status })
     }
     return parsed as T
   }

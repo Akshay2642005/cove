@@ -295,7 +295,7 @@ as the reference implementation.
 ### Code style
 
 - `gofmt` + `golangci-lint` (see `.golangci.yml`).
-- Errors are RFC 7807 Problem Details (`internal/errs`).
+- Errors are RFC 7807 Problem Details (`apps/backend/internal/errs`).
 - No global state; dependencies are injected via constructors in `main.go`.
 - `context.Context` flows through every layer; `echo.Context` stops at the handler.
 

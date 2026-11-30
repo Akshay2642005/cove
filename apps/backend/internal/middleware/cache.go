@@ -102,13 +102,13 @@ func (m *CacheControlMiddleware) Handle() echo.MiddlewareFunc {
 				return err
 			}
 			if rec.status < 200 || rec.status >= 300 {
-				return nil
+				return m.writeRecorded(c, rec)
 			}
 			if rec.Writer.Len() > m.config.MaxBodySize {
-				return nil
+				return m.writeRecorded(c, rec)
 			}
 			if noStore(c.Response().Header().Get("Cache-Control")) {
-				return nil
+				return m.writeRecorded(c, rec)
 			}
 
 			h := sha256.Sum256(rec.Writer.Bytes())
@@ -121,7 +121,7 @@ func (m *CacheControlMiddleware) Handle() echo.MiddlewareFunc {
 			ccHeader := m.config.CacheControlHeader
 			if ccHeader == "" {
 				ccHeader = "public, max-age=" + strconv.Itoa(int(m.config.TTL.Seconds()))
-				if m.config.Private {
+				if m.config.Private || GetUserID(c) != "" {
 					ccHeader = "private, max-age=" + strconv.Itoa(int(m.config.TTL.Seconds()))
 				}
 			}
@@ -151,12 +151,23 @@ func (m *CacheControlMiddleware) Handle() echo.MiddlewareFunc {
 	}
 }
 
+// writeRecorded replays a captured response to the original writer. The
+// middleware swaps the response writer to capture the body for caching, so
+// every miss path must replay it; otherwise the client receives an empty
+// body even though the handler produced one.
+func (m *CacheControlMiddleware) writeRecorded(c echo.Context, rec *responseRecorder) error {
+	for k := range rec.header {
+		if c.Response().Header().Get(k) == "" {
+			c.Response().Header().Set(k, rec.header.Get(k))
+		}
+	}
+	return c.Blob(rec.status, rec.contentType(), rec.Writer.Bytes())
+}
+
 func (m *CacheControlMiddleware) buildKey(c echo.Context) string {
 	parts := []interface{}{c.Path(), c.Request().URL.RawQuery}
-	if m.config.Private {
-		if userID := GetUserID(c); userID != "" {
-			parts = append(parts, "user:"+userID)
-		}
+	if userID := GetUserID(c); userID != "" {
+		parts = append(parts, "user:"+userID)
 	}
 	return cache.Key(m.config.KeyPrefix, parts...)
 }

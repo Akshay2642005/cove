@@ -14,7 +14,7 @@ test("projects.list builds the URL and sends the bearer token", async () => {
   const client = createClient({ baseUrl: "http://localhost:8080/", getToken: async () => "tok" })
   await client.projects.list()
 
-  const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
   expect(url).toBe("http://localhost:8080/api/v1/projects")
   expect(new Headers(init.headers).get("Authorization")).toBe("Bearer tok")
 })
@@ -26,7 +26,7 @@ test("project-scoped requests carry X-Cove-Project", async () => {
   const client = createClient({ baseUrl: "http://localhost:8080", getToken: async () => null })
   await client.forProject("proj-1").endpoints.list()
 
-  const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
   expect(url).toBe("http://localhost:8080/api/v1/endpoints")
   expect(new Headers(init.headers).get("X-Cove-Project")).toBe("proj-1")
 })
