@@ -1,3 +1,4 @@
+import React from "react";
 import type { Metadata, Viewport } from "next";
 import { Chivo_Mono } from "next/font/google";
 import "./globals.css";
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     "Reliable, developer-first webhook delivery. Publish events over a signed API and deliver them to your endpoints with at-least-once guarantees, retries, HMAC-SHA256 signatures, and replay.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
