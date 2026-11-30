@@ -1,0 +1,30 @@
+# Optional override for local end-to-end testing.
+# Usage:
+#   docker compose -f compose.yaml -f e2e/docker-compose.test.yml up -d --build
+#
+# Adds Jaeger (traces + metrics UI) and the mock webhook receiver.
+# The receiver is also runnable directly with: go run ./mocks/receiver
+services:
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: cove-jaeger
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "4317:4317"   # OTLP gRPC (traces + metrics)
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    restart: unless-stopped
+
+  receiver:
+    image: golang:1.27-alpine
+    container_name: cove-receiver
+    working_dir: /src
+    volumes:
+      - ..:/src
+    command: ["go", "run", "./mocks/receiver"]
+    environment:
+      - PORT=9090
+      - GOMODCACHE=/go/pkg/mod
+    ports:
+      - "9090:9090"
+    restart: unless-stopped

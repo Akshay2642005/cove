@@ -1,5 +1,26 @@
 # Architecture Documentation
 
+## Monorepo Layout
+
+Cove is a Bun workspace monorepo.
+
+```
+apps/backend      Go API (module `backend`): handler → service → repository → database
+apps/site         Next.js marketing site, static export, port 3000
+apps/dashboard    Next.js admin dashboard (Clerk + TanStack Query), port 3001
+packages/ui       @cove/ui shared primitives and cn helper
+packages/api-client  @cove/api-client typed fetch client
+```
+
+`apps/dashboard` consumes the API through `@cove/api-client`. Both Next.js apps
+consume `@cove/ui` through `transpilePackages`, and Tailwind scans the shared
+package with an `@source` directive. The dashboard authenticates with Clerk and
+sends the Clerk bearer token plus an `X-Cove-Project` header for project-scoped
+routes. Its origin must be listed in `COVE_SERVER__CORS_ALLOWED_ORIGINS`.
+
+The backend remains unchanged architecturally; only its location changed. Go
+import paths stay `backend/internal/...`.
+
 ## System Overview
 
 This Go backend template follows a clean, layered architecture with clear separation of concerns. The system is designed to be production-ready with built-in authentication, database management, caching, background jobs, and observability.
@@ -121,7 +142,7 @@ The database is the source of truth. Asynq is only task transport.
 ## Directory Structure
 
 ```
-internal/
+apps/backend/internal/
 ├── handler/          # HTTP request handlers
 ├── service/          # Business logic
 ├── repository/       # Data access layer

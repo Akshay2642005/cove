@@ -1,5 +1,8 @@
 version: "3"
 
+# Root task runner for the monorepo. Go commands delegate to apps/backend so
+# the backend module stays the source of truth for its own toolchain.
+
 tasks:
   help:
     desc: print this help message
@@ -16,35 +19,56 @@ tasks:
     internal: true
 
   run:
-    desc: run the application
+    desc: run the backend application
+    dir: apps/backend
     cmds:
       - go run ./cmd/cove
 
-  compose:up:
-    desc: start local database and redis
-    cmds:
-      - docker compose up -d
-
-  compose:down:
-    desc: stop local database and redis (keeps volumes)
-    cmds:
-      - docker compose down
-
-  compose:down-v:
-    desc: stop local database and redis and delete volumes
-    cmds:
-      - docker compose down -v
-
   test:
-    desc: run all tests
+    desc: run all backend tests
+    dir: apps/backend
     cmds:
-      # only for users using colima for docker runtime instead of docker desktop in macos, else comment, the next two lines
-      # - export DOCKER_HOST="unix://$HOME/.colima/default/docker.sock"
-      # - export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
       - go test ./...
+
+  test:failure:
+    desc: run deterministic failure injection tests
+    dir: apps/backend
+    cmds:
+      - go test -tags=failure ./e2e/failure/... -count=1 -timeout 20m
+
+  test:failure:nightly:
+    desc: run all failure injection tests including worker termination and DNS change
+    dir: apps/backend
+    cmds:
+      - go test -tags='failure nightly' ./e2e/failure/... -count=1 -timeout 30m
+
+  test:load:ingestion:
+    desc: run the k6 ingestion scenario
+    dir: apps/backend
+    cmds:
+      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/ingestion.js
+
+  test:load:read:
+    desc: run the k6 read API scenario
+    dir: apps/backend
+    cmds:
+      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/read.js
+
+  test:load:delivery:
+    desc: run the k6 delivery pipeline scenario
+    dir: apps/backend
+    cmds:
+      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/delivery.js
+
+  test:load:recovery:
+    desc: run the k6 recovery scenario
+    dir: apps/backend
+    cmds:
+      - bash e2e/load/recovery.sh
 
   migrations:new:
     desc: create a new database migration
+    dir: apps/backend
     vars:
       NAME: '{{.name | default ""}}'
     cmds:
@@ -59,6 +83,7 @@ tasks:
 
   migrations:up:
     desc: apply all up database migrations
+    dir: apps/backend
     deps: [confirm]
     dotenv:
       - .env
@@ -67,7 +92,8 @@ tasks:
       - tern migrate -m ./internal/database/migrations --conn-string "$DATABASE_URL"
 
   tidy:
-    desc: format all .go files, and tidy and vendor module dependencies
+    desc: format all .go files, and tidy and verify module dependencies
+    dir: apps/backend
     cmds:
       - echo 'Formatting .go files...'
       - go fmt ./...
@@ -76,42 +102,42 @@ tasks:
       - echo 'Verifying dependencies...'
       - go mod verify
 
-  test:failure:
-    desc: run deterministic failure injection tests
+  compose:up:
+    desc: start local database, redis, and backend
     cmds:
-      - go test -tags=failure ./e2e/failure/... -count=1 -timeout 20m
+      - docker compose up -d
 
-  test:failure:nightly:
-    desc: run all failure injection tests including worker termination and DNS change
+  compose:down:
+    desc: stop the local stack (keeps volumes)
     cmds:
-      - go test -tags='failure nightly' ./e2e/failure/... -count=1 -timeout 30m
+      - docker compose down
 
-  test:load:ingestion:
-    desc: run the k6 ingestion scenario
+  compose:down-v:
+    desc: stop the local stack and delete volumes
     cmds:
-      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/ingestion.js
-
-  test:load:read:
-    desc: run the k6 read API scenario
-    cmds:
-      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/read.js
-
-  test:load:delivery:
-    desc: run the k6 delivery pipeline scenario
-    cmds:
-      - docker run --rm -i -v "$PWD/e2e/load:/scripts" -w /scripts grafana/k6:2.4.0 run /scripts/delivery.js
-
-  test:load:recovery:
-    desc: run the k6 recovery scenario
-    cmds:
-      - bash e2e/load/recovery.sh
+      - docker compose down -v
 
   compose:test:up:
-    desc: start the test compose stack with a private receiver network
+    desc: start the full test stack with the mock receiver
     cmds:
-      - docker compose -f e2e/docker-compose.test.yml up -d
+      - docker compose -f compose.yaml -f apps/backend/e2e/docker-compose.test.yml up -d
 
   compose:test:down:
-    desc: stop the test compose stack
+    desc: stop the full test stack
     cmds:
-      - docker compose -f e2e/docker-compose.test.yml down -v
+      - docker compose -f compose.yaml -f apps/backend/e2e/docker-compose.test.yml down -v
+
+  web:install:
+    desc: install all TypeScript workspace dependencies
+    cmds:
+      - bun install
+
+  web:dev:
+    desc: run every TypeScript workspace in dev mode
+    cmds:
+      - bun run dev
+
+  web:build:
+    desc: build every TypeScript workspace
+    cmds:
+      - bun run build
