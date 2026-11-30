@@ -15,12 +15,10 @@ services:
       context: .
       target: final
     ports:
-      - 8080:8080
+      - "8080:8080"
     env_file:
       - .env
     environment:
-      # Override localhost values so they resolve to Docker service names.
-      # Use double underscores so these values replace the matching .env entries.
       COVE_DATABASE__HOST: postgres
       COVE_DATABASE__USER: postgres
       COVE_DATABASE__PASSWORD: postgres
@@ -28,13 +26,24 @@ services:
       COVE_DATABASE__AUTO_MIGRATE: "true"
       COVE_PRIMARY__ENV: local
       COVE_REDIS__ADDRESS: redis:6379
+
+      # OpenTelemetry
+      COVE_OBSERVABILITY__TRACING__ENABLED: "true"
+      COVE_OBSERVABILITY__TRACING__ENDPOINT: jaeger:4317
+      COVE_OBSERVABILITY__TRACING__INSECURE: "true"
+      COVE_OBSERVABILITY__TRACING__SAMPLE_RATE: "1.0"
+
+      COVE_OBSERVABILITY__METRICS__ENABLED: "false"
       COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS: ${COVE_DELIVERY__ALLOWED_PRIVATE_CIDRS:-}
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     restart: unless-stopped
+
   postgres:
     image: postgres:16-alpine
     container_name: cove-postgres
@@ -66,6 +75,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: cove-jaeger
+    ports:
+      - "16686:16686" # Jaeger UI
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
     restart: unless-stopped
 
 volumes:
