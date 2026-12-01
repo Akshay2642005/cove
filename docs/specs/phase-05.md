@@ -323,17 +323,17 @@ No new environment variables are expected beyond existing `COVE_OBSERVABILITY__*
 
 ## 14. Definition of done
 
-- [ ] OpenTelemetry meter provider is configured when metrics are enabled.
-- [ ] Delivery attempts, outcomes, latency, retries, dead letters and outbox health are exported as metrics.
-- [ ] Tracing spans cover the delivery pipeline.
-- [ ] Structured delivery and dispatcher logs are consistent and secret-free.
-- [ ] SSRF, secret encryption and rate limiting are documented and tested.
-- [ ] Signing protocol is documented with a verification example.
-- [ ] MVP acceptance criteria from `product.md` section 15 are satisfied.
-- [ ] Existing tests still pass.
-- [ ] New tests cover the behaviours listed above.
-- [ ] Documentation is updated.
-- [ ] No public API behaviour regresses.
+- [x] OpenTelemetry meter provider is configured when metrics are enabled.
+- [x] Delivery attempts, outcomes, latency, retries, dead letters and outbox health are exported as metrics.
+- [x] Tracing spans cover the delivery pipeline.
+- [x] Structured delivery and dispatcher logs are consistent and secret-free.
+- [x] SSRF, secret encryption and rate limiting are documented and tested.
+- [x] Signing protocol is documented with a verification example.
+- [x] MVP acceptance criteria from `product.md` section 15 are satisfied.
+- [x] Existing tests still pass.
+- [x] New tests cover the behaviours listed above.
+- [x] Documentation is updated.
+- [x] No public API behaviour regresses.
 
 ## 15. Out-of-scope verification
 

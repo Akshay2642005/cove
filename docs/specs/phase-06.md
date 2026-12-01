@@ -175,18 +175,18 @@ The allowlist is denied by default and empty by default. It is rejected in produ
 
 ## Build plan
 
-1. Add `DeliveryConfig.AllowedPrivateCIDRs`, parsing, defaults, documentation, and the production guard. Tag AC-6.
-2. Add the policy aware SSRF validator and connection control, keep strict wrappers, and extend the security and webhook tests with prohibited categories, metadata, mapped IPv6, allowlist behaviour, and rebinding. Tag AC-1, AC-6.
-3. Wire the policy into the endpoint service and webhook client composition in `internal/service/services.go`, preserving existing constructors for tests. Tag AC-6.
-4. Add the Compose test network and static receiver address, and set the allowlist for the test stack. Tag AC-1, AC-6, AC-8.
-5. Build the failure harness with containers, receiver, seeding, shortened settings, and cleanup. Tag AC-1, AC-2.
-6. Add the deterministic failure tests for Redis down, timeout, 500, 429, database failure, and duplicate task. Tag AC-1 through AC-5.
-7. Add the nightly worker termination process test and the DNS change test. Tag AC-1, AC-4.
-8. Add the k6 shared config, setup, and summary helpers plus the ingestion and read scenarios. Tag AC-7, AC-8.
-9. Add the delivery and recovery scenarios with polling and outage handling. Tag AC-7, AC-8.
-10. Add Taskfile targets for failure, load, recovery, and Compose test lifecycle, and add the repository local agent skill. Tag AC-9.
-11. Add the pull request failure job, the nightly workflow, and artifact uploads. Tag AC-10.
-12. Update `README.md` and add the phase implementation report, then run gofmt, go vet, go build, the full test suite, and `git diff --check`. Tag AC-11.
+✓ 1. Add `DeliveryConfig.AllowedPrivateCIDRs`, parsing, defaults, documentation, and the production guard. Tag AC-6.
+✓ 2. Add the policy aware SSRF validator and connection control, keep strict wrappers, and extend the security and webhook tests with prohibited categories, metadata, mapped IPv6, allowlist behaviour, and rebinding. Tag AC-1, AC-6.
+✓ 3. Wire the policy into the endpoint service and webhook client composition in `internal/service/services.go`, preserving existing constructors for tests. Tag AC-6.
+✓ 4. Add the Compose test network and static receiver address, and set the allowlist for the test stack. Tag AC-1, AC-6, AC-8.
+✓ 5. Build the failure harness with containers, receiver, seeding, shortened settings, and cleanup. Tag AC-1, AC-2.
+✓ 6. Add the deterministic failure tests for Redis down, timeout, 500, 429, database failure, and duplicate task. Tag AC-1 through AC-5.
+✓ 7. Add the nightly worker termination process test and the DNS change test. Tag AC-1, AC-4.
+✓ 8. Add the k6 shared config, setup, and summary helpers plus the ingestion and read scenarios. Tag AC-7, AC-8.
+✓ 9. Add the delivery and recovery scenarios with polling and outage handling. Tag AC-7, AC-8.
+✓ 10. Add Taskfile targets for failure, load, recovery, and Compose test lifecycle, and add the repository local agent skill. Tag AC-9.
+✓ 11. Add the pull request failure job, the nightly workflow, and artifact uploads. Tag AC-10.
+✓ 12. Update `README.md` and add the phase implementation report, then run gofmt, go vet, go build, the full test suite, and `git diff --check`. Tag AC-11.
 
 ## Consequences
 
