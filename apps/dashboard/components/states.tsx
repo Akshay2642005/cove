@@ -37,7 +37,7 @@ export function LoadingRows({ rows = 5 }: { rows?: number }) {
   return (
     <div className="space-y-2">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-11 animate-[pulse_0.9s_ease-in-out_infinite] rounded-md bg-muted" />
+        <div key={i} className="h-11 rounded-md skeleton-shimmer" />
       ))}
     </div>
   )
