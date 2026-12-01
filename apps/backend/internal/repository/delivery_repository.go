@@ -285,8 +285,9 @@ func (r *DeliveryRepository) GetByIDAndProject(ctx context.Context, deliveryID, 
 		SELECT `+deliveryColumnsQualified()+`
 		FROM deliveries d
 		JOIN events e ON e.id = d.event_id
+		JOIN endpoints e2 ON e2.id = d.endpoint_id
 		WHERE d.id = $1 AND e.project_id = $2`, deliveryID, projectID)
-	delivery, err := scanDelivery(row)
+	delivery, err := scanDeliveryWithContext(row)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrDeliveryNotFound
 	}
@@ -335,7 +336,7 @@ func (r *DeliveryRepository) ListByProject(ctx context.Context, projectID uuid.U
 		return nil, 0, err
 	}
 
-	dataQuery := "SELECT " + deliveryColumnsQualified() + " FROM deliveries d JOIN events e ON e.id = d.event_id WHERE " + where +
+	dataQuery := "SELECT " + deliveryColumnsQualified() + " FROM deliveries d JOIN events e ON e.id = d.event_id JOIN endpoints e2 ON e2.id = d.endpoint_id WHERE " + where +
 		" ORDER BY d.created_at DESC, d.id DESC LIMIT $" + strconvI(idx) + " OFFSET $" + strconvI(idx+1)
 	args = append(args, limit, offset)
 
@@ -347,16 +348,11 @@ func (r *DeliveryRepository) ListByProject(ctx context.Context, projectID uuid.U
 
 	deliveries := make([]model.Delivery, 0)
 	for rows.Next() {
-		var d model.Delivery
-		if scanErr := rows.Scan(
-			&d.ID, &d.EventID, &d.EndpointID, &d.Status, &d.Attempts,
-			&d.NextAttemptAt, &d.LastResponseCode, &d.LastError,
-			&d.DeliveredAt, &d.CreatedAt, &d.UpdatedAt,
-			&d.ReplayOfDeliveryID,
-		); scanErr != nil {
+		delivery, scanErr := scanDeliveryWithContext(rows)
+		if scanErr != nil {
 			return nil, 0, scanErr
 		}
-		deliveries = append(deliveries, d)
+		deliveries = append(deliveries, *delivery)
 	}
 	if rowsErr := rows.Err(); rowsErr != nil {
 		return nil, 0, rowsErr
@@ -365,7 +361,32 @@ func (r *DeliveryRepository) ListByProject(ctx context.Context, projectID uuid.U
 }
 
 func deliveryColumnsQualified() string {
-	return "d.id, d.event_id, d.endpoint_id, d.status, d.attempts, d.next_attempt_at, d.last_response_code, d.last_error, d.delivered_at, d.created_at, d.updated_at, d.replay_of_delivery_id"
+	return "d.id, d.event_id, d.endpoint_id, d.status, d.attempts, d.next_attempt_at, d.last_response_code, d.last_error, d.delivered_at, d.created_at, d.updated_at, d.replay_of_delivery_id, e.event_type, e2.url AS endpoint_url"
+}
+
+// scanDeliveryWithContext scans a delivery row that also selected the joined
+// event type and endpoint URL.
+func scanDeliveryWithContext(row pgx.Row) (*model.Delivery, error) {
+	var delivery model.Delivery
+	if err := row.Scan(
+		&delivery.ID,
+		&delivery.EventID,
+		&delivery.EndpointID,
+		&delivery.Status,
+		&delivery.Attempts,
+		&delivery.NextAttemptAt,
+		&delivery.LastResponseCode,
+		&delivery.LastError,
+		&delivery.DeliveredAt,
+		&delivery.CreatedAt,
+		&delivery.UpdatedAt,
+		&delivery.ReplayOfDeliveryID,
+		&delivery.EventType,
+		&delivery.EndpointURL,
+	); err != nil {
+		return nil, err
+	}
+	return &delivery, nil
 }
 
 func strconvI(i int) string {

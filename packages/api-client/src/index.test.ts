@@ -31,6 +31,30 @@ test("project-scoped requests carry X-Cove-Project", async () => {
   expect(new Headers(init.headers).get("X-Cove-Project")).toBe("proj-1")
 })
 
+test("overview.get forwards the range and project header", async () => {
+  const fetchMock = mock(
+    async () =>
+      new Response(
+        JSON.stringify({
+          from: "2026-01-01T00:00:00Z",
+          to: "2026-01-08T00:00:00Z",
+          totals: {},
+        }),
+        { status: 200 },
+      ),
+  )
+  globalThis.fetch = fetchMock as unknown as typeof fetch
+
+  const client = createClient({ baseUrl: "http://localhost:8080", getToken: async () => null })
+  await client.forProject("proj-1").overview.get({ from: "2026-01-01T00:00:00Z", to: "2026-01-08T00:00:00Z" })
+
+  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+  expect(url).toBe(
+    "http://localhost:8080/api/v1/overview?from=2026-01-01T00%3A00%3A00Z&to=2026-01-08T00%3A00%3A00Z",
+  )
+  expect(new Headers(init.headers).get("X-Cove-Project")).toBe("proj-1")
+})
+
 test("204 responses resolve to undefined", async () => {
   const fetchMock = mock(async () => new Response(null, { status: 204 }))
   globalThis.fetch = fetchMock as unknown as typeof fetch

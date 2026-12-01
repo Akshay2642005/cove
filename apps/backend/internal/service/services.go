@@ -20,6 +20,7 @@ type Services struct {
 	Subscription *SubscriptionService
 	Delivery     *DeliveryService
 	Outbox       *OutboxDispatcher
+	Overview     *OverviewService
 }
 
 func NewServices(s *server.Server, repos *repository.Repositories) (*Services, error) {
@@ -62,6 +63,7 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 		Event:        NewEventService(repos.Event, repos.Delivery),
 		Subscription: NewSubscriptionService(repos.Subscription, endpointService),
 		Delivery:     deliveryService,
+		Overview:     NewOverviewService(repos.Overview, s.Cache),
 		Outbox: NewOutboxDispatcher(
 			repos.Outbox,
 			deliveryService,

@@ -11,6 +11,7 @@ type Repositories struct {
 	Subscription *SubscriptionRepository
 	Delivery     *DeliveryRepository
 	Outbox       *OutboxRepository
+	Overview     *OverviewRepository
 }
 
 func NewRepositories(s *server.Server) *Repositories {
@@ -23,5 +24,6 @@ func NewRepositories(s *server.Server) *Repositories {
 		Subscription: NewSubscriptionRepository(s.DB.Pool),
 		Delivery:     NewDeliveryRepository(s.DB.Pool),
 		Outbox:       NewOutboxRepository(s.DB.Pool),
+		Overview:     NewOverviewRepository(s.DB.Pool),
 	}
 }

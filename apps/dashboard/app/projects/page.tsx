@@ -43,7 +43,7 @@ export default function ProjectsPage() {
   const createError = create.error instanceof ApiError ? create.error.message : null
 
   return (
-    <>
+    <div className="px-6 py-5">
       <PageHeader
         eyebrow="Workspace"
         title="Projects"
@@ -141,6 +141,6 @@ export default function ProjectsPage() {
           </div>
         </form>
       </Modal>
-    </>
+    </div>
   )
 }

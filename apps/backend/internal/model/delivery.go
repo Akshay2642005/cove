@@ -34,6 +34,11 @@ type Delivery struct {
 	CreatedAt          time.Time  `json:"created_at" db:"created_at"`
 	UpdatedAt          time.Time  `json:"updated_at" db:"updated_at"`
 	ReplayOfDeliveryID *uuid.UUID `json:"replay_of_delivery_id,omitempty" db:"replay_of_delivery_id"`
+
+	// EventType and EndpointURL are filled by queries that join the event and
+	// endpoint rows for the management API. Plain delivery reads leave them empty.
+	EventType   string `json:"event_type,omitempty" db:"event_type"`
+	EndpointURL string `json:"endpoint_url,omitempty" db:"endpoint_url"`
 }
 
 // DeliveryAttempt is an immutable record of a single delivery attempt.
@@ -71,7 +76,9 @@ func DeliverySummaryFromModel(d *Delivery) DeliverySummaryResponse {
 type DeliveryDetailResponse struct {
 	ID                 uuid.UUID  `json:"id"`
 	EventID            uuid.UUID  `json:"event_id"`
+	EventType          string     `json:"event_type"`
 	EndpointID         uuid.UUID  `json:"endpoint_id"`
+	EndpointURL        string     `json:"endpoint_url"`
 	Status             string     `json:"status"`
 	Attempts           int        `json:"attempts"`
 	NextAttemptAt      *time.Time `json:"next_attempt_at,omitempty"`
@@ -164,7 +171,9 @@ func DeliveryDetailFromModel(d *Delivery) DeliveryDetailResponse {
 	return DeliveryDetailResponse{
 		ID:                 d.ID,
 		EventID:            d.EventID,
+		EventType:          d.EventType,
 		EndpointID:         d.EndpointID,
+		EndpointURL:        d.EndpointURL,
 		Status:             d.Status,
 		Attempts:           d.Attempts,
 		NextAttemptAt:      d.NextAttemptAt,

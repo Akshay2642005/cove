@@ -25,6 +25,8 @@ export default function EventsPage() {
   const events = useQuery({
     queryKey: ["events", projectId, page, type],
     queryFn: () => client.events.list({ page, limit: LIMIT, type: type || undefined }),
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
   })
 
   return (

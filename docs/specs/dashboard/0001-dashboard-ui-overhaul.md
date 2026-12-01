@@ -1,7 +1,7 @@
 # 0001. Rebuild the admin dashboard to the new Cove design
 
 **Date**: 2026-12-01
-**Status**: Proposed
+**Status**: Complete
 
 ## Summary
 
@@ -108,6 +108,25 @@ Three layers, applied in this order:
 3. **Screens** compose primitives. Fonts load through `next/font/google` (Inter with 400, 500, 600 and Geist Mono), exposed as `--font-sans` and `--font-mono`; the Geist Pixel Square local font stays only for the Cove wordmark. Type scale: 13px body, 12px meta, 11px badges and mono details, 16px detail titles, 20px mono stat values.
 
 Theme: a blocking inline script in `layout.tsx` reads the stored theme before paint and sets `class="dark"` plus `color-scheme` on `<html>`. A shell control writes the choice to `localStorage` and updates the class. Default is dark.
+
+### Shared primitives contract (slice 2)
+
+Every primitive below lives in `packages/ui/src`, is exported from `packages/ui/src/index.ts`, uses the token classes from slice 1 (`bg-card`, `border-line`, `text-muted-foreground`, `bg-raised`, `bg-accent`), and keeps the package's existing idiom: a plain function component, `data-slot` attributes, `cn()` for class merging, and Base UI primitives where behaviour exists. Sizes come from the design frames, not from taste.
+
+| Primitive | Props | Design values enforced |
+|---|---|---|
+| `Panel`, `PanelHeader`, `PanelBody`, `PanelFooter` | `variant?: "card" \| "surface"` (card is the default, surface is the 12px main panel) | 1px `line` border, radius 8 card and 12 surface, background `card`, header 13px weight 600 with 14px horizontal padding, body 14px padding, footer top border |
+| `Stat` | `label`, `value` (string), `hint?`, `delta?: { value: string, tone: "up" \| "down" \| "flat" }`, `bare?` | label 12px muted, value mono 20px weight 500, delta mono 11px, tone colours `ok` for up, `bad` for down, `retry` for flat, padding 10px 12px, radius 8, `line` border |
+| `StatusDot` | `status: DeliveryStatus`, `className?` | 12px circle, 1.5px border; pending dashed `queued`; processing `accent-text` with a transparent top border; delivered filled `ok` with a 2px `surface` inset shadow; retry_scheduled `retry` conic half; failed filled `bad` with the same inset shadow; `aria-hidden` because a text label always sits beside it |
+| `StatusBadge` | `status: DeliveryStatus \| "enabled" \| "disabled"`, `className?` | 11px, radius 4, padding 1px 6px, weight 500; failed and retry_scheduled 16% and 10% `retry` tint with `retry` text; processing 14% `accent-text` tint; pending `raised` background with `queued` text; delivered transparent with muted text; copy "Needs replay", "Retrying", "Sending", "Queued", "Delivered", "Enabled", "Disabled" |
+| `Toggle` | `checked`, `onCheckedChange`, `label` (required, becomes `aria-label`), `disabled?` | 28 by 16 pill, `accent` when on and `line` when off, 12px thumb inset 2px, wraps Base UI `switch` so state is exposed to assistive technology |
+| `SegmentedTabs` | `items: { value, label, count? }[]`, `value`, `onValueChange`, `ariaLabel`, `className?` | 12px weight 500, radius 6, padding 3px 10px, active `raised` background with `text` colour, inactive muted with hover `raised`, count in mono 11px muted; renders as a `group` of pressed buttons so no panel wiring is needed |
+| `EmptyState` | `title`, `description?`, `action?`, `tone?: "default" \| "error"` | dashed 1px `line` border, radius 8, centred, padding 32px, title 13px weight 500, description 12px muted, error tone uses `bad` border and text |
+| `CodeBlock` | `code` (string), `label?`, `copyable?`, `className?`, `maxHeight?` | mono 11.5px, `card` background inside a `line` border, radius 6, padding 10px 12px, horizontal scroll, optional header row with a copy control that confirms for 1500ms |
+| `DataRow` | `columns: string` (CSS `grid-template-columns`), `children`, `as?`, `className?` | 40px min height, 12px gap, centred items, 1px top `line` border, radius 6, hover `raised`; a `header` variant renders 12px muted labels with no hover |
+| `Dialog`, `DialogTrigger`, `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter`, `DialogClose` | Base UI dialog props | overlay black at 60% with backdrop blur, content max width 32rem, `card` background, 1px `line` border, radius 12, padding 20px, focus trapped and Escape closes (Base UI behaviour) |
+
+`StatusDot` and `StatusBadge` share one status to tone map so a status can never be amber in one place and red in another. The dashboard's local `components/status-badge.tsx` is deleted when its last caller moves to the package version (slice 6 owns that deletion); until then both exist and the package version is the one new code imports.
 
 ### Screens and composition
 
@@ -258,20 +277,20 @@ None.
 
 Sliced as end to end threads: design layer and shell first because every later slice depends on it, then the delivery list data change with its screens, then the aggregate read model with Overview, then the remaining screens, then the interaction and quality pass. Each slice is shippable on its own.
 
-1. Add `components.json` to `apps/dashboard` (preset matching `apps/site`), and add the design token layer to `app/globals.css` for both palettes with the Tailwind aliases re-pointed, the fonts through `next/font` plus the local wordmark font, and the theme class script and toggle in `layout.tsx`. Satisfies **AC-1**.
-2. Extend `packages/ui` with the primitives listed in the design section (`panel`, `stat`, `status-dot`, `status-badge` moved from the dashboard, `toggle`, `segmented-tabs`, `empty-state`, `code-block`, `data-row`, `dialog`), keeping the existing base ui idiom and the package's tests passing. Satisfies **AC-2**, **AC-13**.
-3. Rewrite `components/app-shell.tsx` and `app/projects/[projectId]/layout.tsx` into the 220px shell with project switcher, nav groups, views links, user row, mobile sheet, and the main surface panel. Add the command palette shell trigger (palette logic lands in task 11). Satisfies **AC-2**.
-4. Backend: join `event_type` and `endpoint_url` in the delivery list and detail response, update `model.DeliveryDetailResponse`, the API client `Delivery` type, and add the shared max attempts constant. Satisfies **AC-10**.
-5. Backend: add migration `012_overview_indexes.sql`, `model/overview.go`, `repository/overview.go`, `service/overview.go`, `handler/overview.go`, register all three in the existing structs, and add the route behind the existing middleware. Satisfies **AC-3**.
-6. Backend tests: repository aggregate tests against the test database and handler tests for defaults, validation, scoping and cache behavior. Satisfies **AC-12**.
-7. Overview screen: range tabs with URL state and the Custom picker, needs attention card with Replay, stat cards with deltas, Recharts area chart with legend, endpoint table with bars, outcomes strip, Export CSV, polling, and loading, empty and error states. Satisfies **AC-4**, **AC-11**, **AC-14**.
-8. Deliveries screen: status tabs with counts from the overview, Filter and Display menus, grouped rows with note derivation, Load more per group, polling, URL state, and empty and error states. Satisfies **AC-5**, **AC-11**, **AC-14**.
-9. Delivery detail: header actions, KPI row, attempts timeline with expandable rows, side panel with metadata, payload and last stored response, copy actions, polling, and empty and error states. Satisfies **AC-6**, **AC-11**, **AC-14**.
-10. Endpoints screen: redesigned table with subscriptions, success bar and p95 from the overview, enable switch, Add endpoint, Rotate secret, overflow menu (Edit URL, Subscriptions, Enable or Disable, Delete), and the slowest first sort. Satisfies **AC-7**, **AC-11**.
-11. Command palette: keyboard shortcut, project and page search, id lookup for events and deliveries, keyboard navigation and focus handling. Satisfies **AC-9**, **AC-13**.
-12. Redesign Events, Event detail, API keys, Projects and Settings with the same primitives, keeping every current capability and the existing dialogs' behaviour. Satisfies **AC-8**, **AC-11**.
-13. Quality pass: keyboard and screen reader checks, contrast in both palettes, responsive sheet below 1024px, table horizontal scroll, chart reflow, view links pointing at real filters, and page metadata. Satisfies **AC-1**, **AC-2**, **AC-13**.
-14. Verification: run the Go tests, `bun run typecheck`, `bun run lint` and a production build for the dashboard, then check Overview, Deliveries, Delivery detail and Endpoints in a browser at 1280 wide in both themes against the extracted frames, and record the results in the phase 07 spec's follow up. Satisfies **AC-12**.
+1. [x] Add `components.json` to `apps/dashboard` (preset matching `apps/site`), and add the design token layer to `app/globals.css` for both palettes with the Tailwind aliases re-pointed, the fonts through `next/font` plus the local wordmark font, and the theme class script and toggle in `layout.tsx`. Satisfies **AC-1**.
+2. [x] Extend `packages/ui` with the primitives listed in the design section (`panel`, `stat`, `status-dot`, `status-badge` moved from the dashboard, `toggle`, `segmented-tabs`, `empty-state`, `code-block`, `data-row`, `dialog`), keeping the existing base ui idiom and the package's tests passing. Satisfies **AC-2**, **AC-13**.
+3. [x] Rewrite `components/app-shell.tsx` and `app/projects/[projectId]/layout.tsx` into the 220px shell with project switcher, nav groups, views links, user row, mobile sheet, and the main surface panel. Add the command palette shell trigger (palette logic lands in task 11). Satisfies **AC-2**.
+4. [x] Backend: join `event_type` and `endpoint_url` in the delivery list and detail response, update `model.DeliveryDetailResponse`, the API client `Delivery` type, and add the shared max attempts constant. Satisfies **AC-10**.
+5. [x] Backend: add migration `012_overview_indexes.sql`, `model/overview.go`, `repository/overview.go`, `service/overview.go`, `handler/overview.go`, register all three in the existing structs, and add the route behind the existing middleware. Satisfies **AC-3**.
+6. [x] Backend tests: repository aggregate tests against the test database and handler tests for defaults, validation, scoping and cache behavior. Satisfies **AC-12**.
+7. [x] Overview screen: range tabs with URL state and the Custom picker, needs attention card with Replay, stat cards with deltas, Recharts area chart with legend, endpoint table with bars, outcomes strip, Export CSV, polling, and loading, empty and error states. Satisfies **AC-4**, **AC-11**, **AC-14**.
+8. [x] Deliveries screen: status tabs with counts from the overview, Filter and Display menus, grouped rows with note derivation, Load more per group, polling, URL state, and empty and error states. Satisfies **AC-5**, **AC-11**, **AC-14**.
+9. [x] Delivery detail: header actions, KPI row, attempts timeline with expandable rows, side panel with metadata, payload and last stored response, copy actions, polling, and empty and error states. Satisfies **AC-6**, **AC-11**, **AC-14**.
+10. [x] Endpoints screen: redesigned table with subscriptions, success bar and p95 from the overview, enable switch, Add endpoint, Rotate secret, overflow menu (Edit URL, Subscriptions, Enable or Disable, Delete), and the slowest first sort. Satisfies **AC-7**, **AC-11**.
+11. [x] Command palette: keyboard shortcut, project and page search, id lookup for events and deliveries, keyboard navigation and focus handling. Satisfies **AC-9**, **AC-13**.
+12. [x] Redesign Events, Event detail, API keys, Projects and Settings with the same primitives, keeping every current capability and the existing dialogs' behaviour. Satisfies **AC-8**, **AC-11**.
+13. [x] Quality pass: keyboard and screen reader checks, contrast in both palettes, responsive sheet below 1024px, table horizontal scroll, chart reflow, view links pointing at real filters, and page metadata. Satisfies **AC-1**, **AC-2**, **AC-13**.
+14. [x] Verification: run the Go tests, `bun run typecheck`, `bun run lint` and a production build for the dashboard, then check Overview, Deliveries, Delivery detail and Endpoints in a browser at 1280 wide in both themes against the extracted frames, and record the results in the phase 07 spec's follow up. Satisfies **AC-12**.
 
 ## Consequences
 

@@ -10,7 +10,7 @@ export default function SettingsPage() {
   const { baseUrl } = useApi()
 
   return (
-    <>
+    <div className="px-6 py-5">
       <PageHeader
         eyebrow="Console"
         title="Settings"
@@ -83,6 +83,6 @@ export default function SettingsPage() {
           </a>
         </section>
       </div>
-    </>
+    </div>
   )
 }

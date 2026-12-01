@@ -34,3 +34,13 @@ export function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message
   return "Something went wrong"
 }
+
+export function formatMs(value?: number | null): string {
+  if (value === null || value === undefined) return "—"
+  return `${Math.round(value)}ms`
+}
+
+export function formatRate(value?: number | null): string {
+  if (value === null || value === undefined) return "—"
+  return `${(value * 100).toFixed(1)}%`
+}

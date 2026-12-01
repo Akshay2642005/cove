@@ -1,3 +1,9 @@
+/**
+ * Maximum delivery attempts before a delivery is marked failed. Mirrors the
+ * backend `delivery.max_attempts` default; change both in the same commit.
+ */
+export const MAX_DELIVERY_ATTEMPTS = 8;
+
 export interface Project {
   id: string;
   name: string;
@@ -55,7 +61,9 @@ export type DeliveryStatus =
 export interface Delivery {
   id: string;
   event_id: string;
+  event_type: string;
   endpoint_id: string;
+  endpoint_url: string;
   status: DeliveryStatus;
   attempts: number;
   next_attempt_at?: string;
@@ -77,6 +85,80 @@ export interface DeliveryAttempt {
   error?: string;
   attempted_at: string;
   is_replay: boolean;
+}
+
+export interface OverviewTotals {
+  events_received: number;
+  deliveries: number;
+  delivered: number;
+  failed: number;
+  in_flight: number;
+  success_rate: number | null;
+  p95_duration_ms: number | null;
+  backlog: number;
+  delivered_first_try: number;
+  delivered_after_retry: number;
+}
+
+export interface OverviewPrevious {
+  events_received: number;
+  success_rate: number | null;
+  p95_duration_ms: number | null;
+}
+
+export interface OverviewDailyPoint {
+  date: string;
+  endpoint_id: string;
+  endpoint_url: string;
+  count: number;
+}
+
+export interface OverviewEndpointStat {
+  endpoint_id: string;
+  url: string;
+  enabled: boolean;
+  deliveries: number;
+  delivered: number;
+  failed: number;
+  success_rate: number | null;
+  p95_duration_ms: number | null;
+}
+
+export interface OverviewStatusCounts {
+  all: number;
+  needs_replay: number;
+  retrying: number;
+  in_flight: number;
+  delivered: number;
+}
+
+export interface OverviewAttentionItem {
+  id: string;
+  event_id: string;
+  event_type: string;
+  endpoint_id: string;
+  endpoint_url: string;
+  status: DeliveryStatus;
+  attempts: number;
+  last_error?: string;
+  last_response_code?: number;
+  created_at: string;
+}
+
+export interface OverviewResponse {
+  from: string;
+  to: string;
+  totals: OverviewTotals;
+  previous: OverviewPrevious;
+  daily: OverviewDailyPoint[];
+  endpoints: OverviewEndpointStat[];
+  status_counts: OverviewStatusCounts;
+  needs_attention: OverviewAttentionItem[];
+}
+
+export interface OverviewParams {
+  from?: string;
+  to?: string;
 }
 
 export interface APIKey {

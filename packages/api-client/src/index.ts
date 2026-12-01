@@ -14,6 +14,8 @@ import type {
   ListDeliveriesParams,
   ListEventsParams,
   ListPage,
+  OverviewParams,
+  OverviewResponse,
   Paginated,
   ProblemDetails,
   Project,
@@ -105,6 +107,15 @@ export function createClient({ baseUrl, getToken }: ClientOptions) {
     return {
       projectId,
 
+      overview: {
+        get: (params: OverviewParams = {}) =>
+          request<OverviewResponse>(
+            p(`/overview${query({ from: params.from, to: params.to })}`),
+            {},
+            projectId,
+          ),
+      },
+
       endpoints: {
         list: (params: ListPage = {}) =>
           request<Paginated<Endpoint>>(
@@ -188,7 +199,7 @@ export function createClient({ baseUrl, getToken }: ClientOptions) {
           ),
         get: (id: string) => request<Delivery>(p(`/deliveries/${id}`), {}, projectId),
         attempts: (id: string) =>
-          request<DataList<DeliveryAttempt>>(p(`/deliveries/${id}/attempts`), {}, projectId),
+          request<DeliveryAttempt[]>(p(`/deliveries/${id}/attempts`), {}, projectId),
         replay: (id: string) =>
           request<ReplayDeliveryResponse>(
             p(`/deliveries/${id}/replay`),

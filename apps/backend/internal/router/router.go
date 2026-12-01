@@ -63,5 +63,8 @@ func NewRouter(s *server.Server, h *handler.Handlers) *echo.Echo {
 	// register delivery routes
 	registerDeliveryRoutes(api, s, h)
 
+	// register overview routes
+	registerOverviewRoutes(api, s, h)
+
 	return router
 }

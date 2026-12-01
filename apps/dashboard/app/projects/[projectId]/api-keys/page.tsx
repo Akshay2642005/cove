@@ -28,6 +28,8 @@ export default function APIKeysPage() {
   const keys = useQuery({
     queryKey: ["api-keys", projectId],
     queryFn: () => client.apiKeys.list(),
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
   })
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["api-keys", projectId] })

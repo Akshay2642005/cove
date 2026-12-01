@@ -76,6 +76,8 @@ func TestDeliveryHandlerList(t *testing.T) {
 	decodeJSON(t, rec, &resp)
 	assert.Len(t, resp.Data, 1)
 	assert.Equal(t, d.ID, resp.Data[0].ID)
+	assert.Equal(t, "handler.event", resp.Data[0].EventType)
+	assert.Equal(t, "https://example.com/webhook", resp.Data[0].EndpointURL)
 }
 
 func TestDeliveryHandlerGetByID(t *testing.T) {

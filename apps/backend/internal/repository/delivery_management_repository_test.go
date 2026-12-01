@@ -87,6 +87,26 @@ func TestDeliveryRepo_ListByProject_Pagination(t *testing.T) {
 	assert.NotEqual(t, page1[0].ID, page2[0].ID)
 }
 
+func TestDeliveryRepo_ListByProject_JoinsEventAndEndpoint(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	projectID := seedProject(t, store.Repos, "list-join-owner")
+
+	delivery := seedDelivery(t, store, projectID, "join.event")
+
+	deliveries, total, err := store.Repos.Delivery.ListByProject(ctx, projectID, model.DeliveryListFilter{})
+	require.NoError(t, err)
+	assert.Equal(t, 1, total)
+	require.Len(t, deliveries, 1)
+	assert.Equal(t, "join.event", deliveries[0].EventType)
+	assert.NotEmpty(t, deliveries[0].EndpointURL)
+
+	got, err := store.Repos.Delivery.GetByIDAndProject(ctx, delivery.ID, projectID)
+	require.NoError(t, err)
+	assert.Equal(t, "join.event", got.EventType)
+	assert.Equal(t, deliveries[0].EndpointURL, got.EndpointURL)
+}
+
 func TestDeliveryRepo_GetByIDAndProject_Ownership(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()
