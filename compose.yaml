@@ -10,6 +10,29 @@
 name: cove
 
 services:
+  dashboard:
+    # Production-ready Next.js image; see apps/dashboard/Dockerfile.
+    # NEXT_PUBLIC_* are inlined at build time and cannot change at runtime;
+    # CLERK_SECRET_KEY is runtime-only (never baked into the image).
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+      target: runner
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
+        NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
+    image: cove-dashboard:latest
+    ports:
+      - "3001:3001"
+    environment:
+      # Clerk secret key; provide via shell env or root .env. Never commit it.
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+    depends_on:
+      server:
+        condition: service_started
+    restart: unless-stopped
+    init: true
+
   server:
     build:
       context: ./apps/backend
