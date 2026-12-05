@@ -28,7 +28,7 @@ const productLinks = [
 ];
 
 const navLinks = [
-  { label: "Docs", href: "#integrate" },
+  // { label: "Docs", href: "#integrate" },
   { label: "Blog", href: "#blog" },
 ];
 
