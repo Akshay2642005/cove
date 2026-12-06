@@ -1,0 +1,12 @@
+{
+  "defect_class": "stale HTTP aggregate cache without cross-route invalidation",
+  "grep_pattern": "NewCacheControlMiddleware|CacheControlConfig\\{|registerOverviewRoutes|StatusCounts\\(",
+  "match_count": 8,
+  "sweep_scope": "apps/backend/internal/**/*.go",
+  "patched_in_pr": [
+    "apps/backend/internal/middleware/middlewares.go"
+  ],
+  "tracked_issues": [],
+  "findings": "One production HTTP response-cache middleware configuration, one overview route, and one status-count aggregation were found. Existing SkipPaths usages belong to request/body logging or idempotency middleware and are not sibling HTTP aggregate caches. No additional same-class cache surfaces were found.",
+  "verification": "scripts/verify-generalize-sweep.sh is absent in this repository; findings were verified with ripgrep."
+}

@@ -23,8 +23,10 @@ func NewMiddlewares(s *server.Server) *Middlewares {
 		Tracing:         NewTracingMiddleware(s),
 		RateLimit:       NewRateLimitMiddleware(s),
 		Metrics:         NewMetricsMiddleware(s),
-		CacheControl:    NewCacheControlMiddleware(s, CacheControlConfig{}),
-		Idempotency:     NewIdempotencyMiddleware(s, IdempotencyConfig{}),
-		RequestTimeout:  NewRequestTimeoutMiddleware(s),
+		CacheControl: NewCacheControlMiddleware(s, CacheControlConfig{
+			SkipPaths: []string{"/api/v1/overview"},
+		}),
+		Idempotency:    NewIdempotencyMiddleware(s, IdempotencyConfig{}),
+		RequestTimeout: NewRequestTimeoutMiddleware(s),
 	}
 }

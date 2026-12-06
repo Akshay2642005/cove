@@ -1,0 +1,15 @@
+bugs:
+  - bug_id: BUG-2026-12-06T144331Z
+    date: 2026-12-06
+    status: fixed
+    severity: medium
+    priority: P1
+    scope: backend-cache
+    summary: Overview status counts remain stale after deliveries change
+    path: specs/bugs/BUG-2026-12-06T144331Z-overview-counts-stale.md
+    files_changed:
+      - apps/backend/internal/middleware/cache_test.go
+      - apps/backend/internal/middleware/middlewares.go
+    approach: Skip HTTP response caching for the project-scoped overview route while retaining the existing service cache and other GET cache behavior.
+    risk_level: low
+    commit_message: "fix(overview): bypass stale HTTP response cache"
